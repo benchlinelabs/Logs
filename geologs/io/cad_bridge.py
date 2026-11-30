@@ -2,13 +2,55 @@
 
 from __future__ import annotations
 
+import ctypes
+import os
 import shutil
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 from typing import Any
 
 from geologs.core.lithology import resolve_lithology
+
+
+def _clean_external_env() -> dict[str, str]:
+    """Remueve rutas internas de PyInstaller (_MEIPASS) antes de lanzar binarios externos como AutoCAD."""
+    env = os.environ.copy()
+    meipass = getattr(sys, "_MEIPASS", None)
+    if meipass and "PATH" in env:
+        mei_norm = os.path.normcase(os.path.normpath(str(meipass)))
+        parts = [p for p in env["PATH"].split(os.pathsep) if os.path.normcase(os.path.normpath(p)) != mei_norm]
+        env["PATH"] = os.pathsep.join(parts)
+    env.pop("_MEIPASS2", None)
+    return env
+
+
+def _run_quiet_subprocess(cmd: list[str], cwd: str, timeout: int) -> subprocess.CompletedProcess[bytes]:
+    """Ejecuta binarios externos sin consola y suprime alertas modales DLL de Windows (SEM_FAILCRITICALERRORS)."""
+    flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    prev_mode = None
+    if sys.platform == "win32":
+        try:
+            k32 = ctypes.windll.kernel32
+            prev_mode = k32.SetErrorMode(0x0001 | 0x0002 | 0x8000)
+        except Exception:
+            prev_mode = None
+    try:
+        return subprocess.run(
+            cmd,
+            cwd=cwd,
+            env=_clean_external_env(),
+            capture_output=True,
+            timeout=timeout,
+            creationflags=flags,
+        )
+    finally:
+        if prev_mode is not None:
+            try:
+                ctypes.windll.kernel32.SetErrorMode(prev_mode)
+            except Exception:
+                pass
 
 
 def _lisp_escape(text: Any) -> str:
@@ -180,7 +222,7 @@ def build_project_autolisp(
 _CONVERTER_CACHE: dict[str, Any] | None = None
 
 
-def detect_dwg_converters(force_refresh: bool = False) -> dict[str, Any]:
+def detect_dwg_converters(force_refresh: bool = False, probe_exec: bool = True) -> dict[str, Any]:
     """Detecta y valida conversores CAD locales (ODA File Converter o Autodesk accoreconsole.exe)."""
     global _CONVERTER_CACHE
     if _CONVERTER_CACHE is not None and not force_refresh:
@@ -209,13 +251,15 @@ def detect_dwg_converters(force_refresh: bool = False) -> dict[str, Any]:
             if found:
                 acad_hit = str(found[0])
     if acad_hit and Path(acad_hit).exists():
+        if not probe_exec:
+            return {
+                "available": False,
+                "engine": None,
+                "path": acad_hit,
+                "note": "AutoCAD detectado. Usa Exportar .DXF o Puente AutoLISP (.LSP) en tu plano .DWG.",
+            }
         try:
-            probe = subprocess.run(
-                [acad_hit, "/?"],
-                cwd=str(Path(acad_hit).parent),
-                capture_output=True,
-                timeout=4,
-            )
+            probe = _run_quiet_subprocess([acad_hit, "/?"], cwd=str(Path(acad_hit).parent), timeout=4)
             if probe.returncode == 0:
                 _CONVERTER_CACHE = {"available": True, "engine": "AutoCAD CoreConsole", "path": acad_hit, "note": "AutoCAD CoreConsole operativo."}
                 return dict(_CONVERTER_CACHE)
@@ -258,12 +302,10 @@ def convert_dxf_to_dwg(dxf_text: str) -> bytes:
         dxf_path.write_text(dxf_text, encoding="utf-8")
 
         if info["engine"] == "ODA File Converter":
-            subprocess.run(
+            _run_quiet_subprocess(
                 [info["path"], str(in_dir), str(out_dir), "ACAD2018", "DWG", "0", "1", "*.dxf"],
-                check=True,
+                cwd=str(Path(info["path"]).parent),
                 timeout=60,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
             )
         else:
             scr_path = tp / "convert.scr"
@@ -271,15 +313,10 @@ def convert_dxf_to_dwg(dxf_text: str) -> bytes:
                 f'_FILEDIA\n0\n_OPEN\n"{dxf_path}"\n_ZOOM\n_E\n_SAVEAS\n2018\n"{dwg_path}"\n_QUIT\n_Y\n',
                 encoding="utf-8",
             )
-            res = subprocess.run(
-                [info["path"], "/s", str(scr_path)],
-                cwd=str(Path(info["path"]).parent),
-                capture_output=True,
-                text=True,
-                timeout=60,
-            )
+            res = _run_quiet_subprocess([info["path"], "/s", str(scr_path)], cwd=str(Path(info["path"]).parent), timeout=60)
             if res.returncode != 0 and not dwg_path.exists():
-                raise RuntimeError(f"AutoCAD CoreConsole devolvió código {res.returncode}: {(res.stdout or '')[-400:]}")
+                out_tail = (res.stdout or b"").decode("utf-8", errors="ignore")[-400:]
+                raise RuntimeError(f"AutoCAD CoreConsole devolvió código {res.returncode}: {out_tail}")
 
         if not dwg_path.exists():
             raise RuntimeError("El conversor local no produjo campana.dwg.")

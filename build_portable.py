@@ -39,6 +39,11 @@ def build_bundle() -> Path:
     ]
     subprocess.run(cmd, cwd=ROOT, check=True)
 
+    for doc_name in ("README.md", "LICENSE"):
+        src_doc = ROOT / doc_name
+        if src_doc.exists():
+            shutil.copy2(src_doc, app_dir / doc_name)
+
     zip_path = dist_dir / f"Logs-{__version__}-Windows-Portable.zip"
     if zip_path.exists():
         zip_path.unlink()

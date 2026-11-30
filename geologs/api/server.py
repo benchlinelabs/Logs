@@ -88,7 +88,7 @@ def create_app(db_path: Path | None = None) -> FastAPI:
             "projects_count": db.count_projects(),
             "projections": list(PROJECTIONS.values()),
             "lithologies": list(LITHOLOGY_CATALOG.values()),
-            "cad_converter": detect_dwg_converters(),
+            "cad_converter": detect_dwg_converters(probe_exec=False),
         }
 
     @app.get("/api/cad/status")
