@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Logs — Exploración Geotécnica, SPT/RQD y Secciones CAD</title>
+  <link rel="icon" type="image/svg+xml" href="/static/assets/logs_mark.svg" />
+  <link rel="stylesheet" href="/static/vendor/leaflet.css" />
+  <link rel="stylesheet" href="/static/css/styles.css" />
+  <script src="/static/vendor/leaflet.js"></script>
+  <script src="/static/vendor/echarts.min.js"></script>
+</head>
+<body>
+  <header class="app-header">
+    <div class="menubar" id="desktopMenubar">
+      <div class="menubar-left">
+        <div class="menu-item">
+          <button type="button" class="menu-trigger">Archivo</button>
+          <div class="menu-dropdown">
+            <button type="button" data-action="load-bogota">Cargar Ejemplo Bogotá D.C.</button>
+            <button type="button" data-action="download-template">Descargar Plantilla Excel</button>
+            <div class="menu-divider"></div>
+            <button type="button" data-action="export-dxf">Exportar Plano y Sección DXF <span class="menu-kbd">.dxf</span></button>
+            <button type="button" data-action="export-lsp">Puente AutoCAD / Civil 3D <span class="menu-kbd">.lsp</span></button>
+            <button type="button" data-action="export-dwg">Convertir a DWG Local <span class="menu-kbd">.dwg</span></button>
+            <button type="button" data-action="export-pdf-logs">Registro Perforación PDF <span class="menu-kbd">.pdf</span></button>
+            <button type="button" data-action="export-glogs">Guardar Proyecto Nativo <span class="menu-kbd">.glogs</span></button>
+          </div>
+        </div>
+        <div class="menu-item">
+          <button type="button" class="menu-trigger">Sondeos</button>
+          <div class="menu-dropdown">
+            <button type="button" data-action="new-borehole">+ Nuevo Sondeo</button>
+            <button type="button" data-action="go-tab" data-target="tab-editor">Editor Litológico y SPT</button>
+            <button type="button" data-action="go-tab" data-target="tab-engine">Cálculos N60 / (N1)60 / NSR-10</button>
+          </div>
+        </div>
+        <div class="menu-item">
+          <button type="button" class="menu-trigger">Secciones CAD</button>
+          <div class="menu-dropdown">
+            <button type="button" data-action="go-tab" data-target="tab-section">Diseñador de Sección 2D</button>
+            <button type="button" data-action="recalc-section">Recalcular Correlación</button>
+            <button type="button" data-action="export-dxf">Exportar AutoCAD DXF</button>
+          </div>
+        </div>
+        <div class="menu-item">
+          <button type="button" class="menu-trigger">Ver</button>
+          <div class="menu-dropdown">
+            <button type="button" data-action="toggle-theme">Alternar Tema Claro / Oscuro</button>
+            <button type="button" data-action="fit-map">Centrar Campaña en Mapa</button>
+          </div>
+        </div>
+        <div class="menu-item">
+          <button type="button" class="menu-trigger">Ayuda</button>
+          <div class="menu-dropdown">
+            <button type="button" data-action="open-help" data-topic="workflow">Manual Rápido e Interactivo SPT <span class="menu-kbd">F1</span></button>
+            <button type="button" data-action="open-help" data-topic="spt">Correcciones ASTM D1586 / NSR-10</button>
+            <button type="button" data-action="open-help" data-topic="cad">Secciones 2D y Capas DXF</button>
+          </div>
+        </div>
+      </div>
+      <div class="menubar-right">
+        <span>F1 Referencia y Simulador SPT</span>
+      </div>
+    </div>
+
+    <div class="topbar">
+      <div class="topbar-left">
+        <div class="brand-block">
+          <img src="/static/assets/logs_mark.svg" alt="Logs" class="brand-mark" />
+          <span class="brand-title">Logs</span>
+          <span class="ver-badge">v1.1.0</span>
+        </div>
+        <div class="tb-sep"></div>
+        <button type="button" class="btn" id="btnNewBorehole">+ Nuevo Sondeo</button>
+        <button type="button" class="btn" id="btnGoBridge">Importar Excel / AGS</button>
+        <button type="button" class="btn btn-accent" id="btnTopDxf">Exportar DXF</button>
+        <button type="button" class="btn btn-primary" id="btnTopPdfLogs">Registro PDF</button>
+        <button type="button" class="btn" id="btnTopHelp">? Ayuda</button>
+      </div>
+      <div class="topbar-right">
+        <span class="status-pill"><span class="dot-online"></span><span id="topProjectName">Cargando campaña...</span></span>
+        <span class="status-pill" id="topProjectStats">0 sondeos · 0 m</span>
+        <button type="button" class="btn btn-icon" id="btnThemeToggle" title="Alternar tema">◐</button>
+      </div>
+    </div>
+
+    <nav class="nav-tabs" id="mainNavTabs">
+      <button type="button" class="nav-tab active" data-tab="tab-gis">1. Mapa GIS y Campaña</button>
+      <button type="button" class="nav-tab" data-tab="tab-editor">2. Editor de Sondeo y Columna 1D</button>
+      <button type="button" class="nav-tab" data-tab="tab-engine">3. Motor SPT, RQD y NSR-10</button>
+      <button type="button" class="nav-tab" data-tab="tab-section">4. Secciones 2D y CAD DXF</button>
+      <button type="button" class="nav-tab" data-tab="tab-bridge">5. Puente Excel, AGS y Curvas DXF</button>
+      <button type="button" class="nav-tab" data-tab="tab-exports">6. Informes y Exportaciones</button>
+    </nav>
+  </header>
+
+  <main class="main-container">
+    <!-- TAB 1: GIS -->
+    <section id="tab-gis" class="tab-panel active">
+      <div class="split-gis">
+        <aside>
+          <div class="card">
+            <div class="card-header">
+              <h3>Datos de la Campaña</h3>
+              <button type="button" class="btn btn-xs" id="btnSaveProjectMeta">Guardar</button>
+            </div>
+            <div class="form-grid-2">
+              <div class="field full"><label>Nombre del Proyecto</label><input type="text" id="projName" /></div>
+              <div class="field"><label>Cliente / Entidad</label><input type="text" id="projClient" /></div>
+              <div class="field"><label>Ubicación</label><input type="text" id="projLocation" /></div>
+              <div class="field">
+                <label>Proyección (Reproyección auto)</label>
+                <select id="projCrs">
+                  <option value="EPSG:9377">EPSG:9377 · Origen Nacional</option>
+                  <option value="EPSG:3116">EPSG:3116 · MAGNA Bogotá</option>
+                  <option value="EPSG:3115">EPSG:3115 · MAGNA Oeste</option>
+                  <option value="EPSG:3117">EPSG:3117 · MAGNA Este Central</option>
+                </select>
+              </div>
+              <div class="field"><label>Responsable / MP</label><input type="text" id="projResponsible" /></div>
+              <div class="field full"><label>Empresa en encabezado PDF</label><input type="text" id="projCompany" /></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>Auditoría de Datos de Campo</h3>
+            </div>
+            <div id="validationBox"></div>
+          </div>
+        </aside>
+
+        <div>
+          <div class="card">
+            <div class="card-header">
+              <h3>Localización Georreferenciada y Traza de Sección A–A'</h3>
+              <div style="display:flex;gap:6px;align-items:center;">
+                <span id="mapCoordBadge" class="status-pill">Cursor: --°, --°</span>
+                <button type="button" class="btn btn-xs" id="btnFitMap">Centrar Sondeos</button>
+              </div>
+            </div>
+            <div id="logsMap" class="map-container"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>Catálogo de Perforaciones</h3>
+              <button type="button" class="btn btn-xs btn-primary" id="btnAddBoreholeCard">+ Agregar Sondeo</button>
+            </div>
+            <div class="table-wrap max-h-240">
+              <table class="data-table" id="boreholesSummaryTable">
+                <thead>
+                  <tr>
+                    <th>Sondeo</th><th>Prof (m)</th><th>Cota (m)</th><th>Este (m)</th><th>Norte (m)</th>
+                    <th>NF (m)</th><th>N60 Med.</th><th>RQD Med.</th><th>Perfil NSR-10</th><th>Acciones</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: EDITOR DE SONDEO Y COLUMNA 1D -->
+    <section id="tab-editor" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <h3 style="margin:0;">Editor Técnico de Perforación:</h3>
+            <select id="editorBoreholeSelect" style="width:200px;"></select>
+            <button type="button" class="btn btn-xs btn-primary" id="btnSaveBorehole">Guardar y Actualizar Columna</button>
+            <button type="button" class="btn btn-xs btn-danger" id="btnDeleteBorehole">Eliminar Sondeo</button>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="btn btn-xs" id="btnToggleColTheme">Fondo CAD SVG</button>
+            <button type="button" class="btn btn-xs" id="btnDownloadColSvg">Descargar .SVG</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="split-editor">
+        <div>
+          <div class="card">
+            <div class="card-header"><h4>1. Identificación y Parámetros de Campo</h4></div>
+            <div class="form-grid-3">
+              <div class="field"><label>Nombre</label><input type="text" id="bhName" /></div>
+              <div class="field"><label>Cota terreno (m)</label><input type="number" step="0.01" id="bhElev" /></div>
+              <div class="field"><label>Prof. Total (m)</label><input type="number" step="0.1" id="bhDepth" /></div>
+              <div class="field"><label>Latitud WGS84 (°)</label><input type="number" step="0.000001" id="bhLat" /></div>
+              <div class="field"><label>Longitud WGS84 (°)</label><input type="number" step="0.000001" id="bhLon" /></div>
+              <div class="field"><label>Nivel Freático (m)</label><input type="number" step="0.01" id="bhWater" placeholder="Vacío si seco" /></div>
+              <div class="field"><label>Diámetro (mm)</label><input type="number" step="1" id="bhDiam" value="100" /></div>
+              <div class="field"><label>Eficiencia Martillo Em (%)</label><input type="number" step="1" id="bhEff" value="60" /></div>
+              <div class="field"><label>Fecha / Método</label><input type="text" id="bhMethod" /></div>
+              <div class="field full"><label>Observaciones geotécnicas</label><input type="text" id="bhObs" /></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h4>2. Estratigrafía (USCS y Roca)</h4>
+              <button type="button" class="btn btn-xs" id="btnAddStratum">+ Estrato</button>
+            </div>
+            <div class="table-wrap max-h-240">
+              <table class="data-table" id="strataEditTable">
+                <thead><tr><th style="width:76px;">Desde</th><th style="width:76px;">Hasta</th><th style="width:125px;">USCS / Lit.</th><th>Descripción geotécnica</th><th style="width:36px;"></th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h4>3. Ensayos SPT (ASTM D1586) y Núcleos de Roca (TCR / RQD)</h4>
+              <button type="button" class="btn btn-xs" id="btnAddSpt">+ Ensayo SPT</button>
+            </div>
+            <div class="table-wrap max-h-240">
+              <table class="data-table" id="sptEditTable">
+                <thead><tr><th>Prof</th><th>N1</th><th>N2</th><th>N3</th><th>TCR%</th><th>RQD%</th><th>qu (kPa)</th><th>w%</th><th></th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h4>4. Registro Fotográfico por Muestra / Caja de Núcleos</h4>
+              <label class="btn btn-xs" style="cursor:pointer;">+ Adjuntar Foto <input type="file" id="photoUploadInput" accept="image/*" style="display:none;" /></label>
+            </div>
+            <div class="photo-thumb-grid" id="bhPhotosGrid"></div>
+          </div>
+        </div>
+
+        <aside class="card" style="position:sticky;top:112px;">
+          <div class="card-header">
+            <h3>Columna Litológica Vectorial 1D (Vista en Vivo)</h3>
+          </div>
+          <div id="svgColStage" class="svg-stage"></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- TAB 3: MOTOR GEOTÉCNICO -->
+    <section id="tab-engine" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <h3 style="margin:0;">Cálculos Geotécnicos SPT / RQD / NSR-10 — Sondeo:</h3>
+            <select id="engineBoreholeSelect" style="width:190px;"></select>
+            <label style="font-size:11.5px;color:var(--text-muted);">Fórmula C<sub>N</sub>:</label>
+            <select id="cnMethodSelect" style="width:210px;">
+              <option value="liao_whitman">Liao &amp; Whitman (1986)</option>
+              <option value="peck">Peck, Hanson &amp; Thornburn</option>
+              <option value="skempton">Skempton (1986)</option>
+              <option value="gonzalez_avg">González (Promedio Multi-fórmula)</option>
+            </select>
+          </div>
+        </div>
+        <div class="kpi-grid" id="engineKpiGrid"></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><h4>Perfil de Golpes SPT: N campo, N60 y (N1)60</h4></div>
+          <div id="chartSptDepth" class="chart-box"></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><h4>Esfuerzos Verticales (σv, u, σ'v) y Parámetros Estimados</h4></div>
+          <div id="chartStressDepth" class="chart-box"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><h4>Tabla Auditada de Correcciones y Correlaciones Geotécnicas</h4></div>
+        <div class="table-wrap max-h-340">
+          <table class="data-table" id="engineAuditTable">
+            <thead>
+              <tr>
+                <th>Prof (m)</th><th>USCS</th><th>N1/N2/N3</th><th>N campo</th>
+                <th>σv (kPa)</th><th>u (kPa)</th><th>σ'v (kPa)</th>
+                <th>CE</th><th>CR</th><th>CN</th><th>N60</th><th>(N1)60</th>
+                <th>RQD %</th><th>φ' est (°)</th><th>Cu est (kPa)</th><th>Es (MPa)</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: SECCIONES 2D Y CAD DXF -->
+    <section id="tab-section" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <h3 style="margin:0;">Sección Geológica 2D Correlacionada</h3>
+            <label style="font-size:11px;color:var(--text-muted);">Buffer (m):</label>
+            <input type="number" id="secBufferM" value="250" style="width:74px;" />
+            <label style="font-size:11px;color:var(--text-muted);">Escala Vert. 1H:NV:</label>
+            <input type="number" id="secVExag" value="2" step="0.5" style="width:66px;" />
+            <label style="font-size:11.5px;display:inline-flex;align-items:center;gap:4px;">
+              <input type="checkbox" id="secCorrelateChk" checked /> Correlacionar estratos
+            </label>
+            <label style="font-size:11.5px;display:inline-flex;align-items:center;gap:4px;">
+              <input type="checkbox" id="secDarkChk" checked /> Fondo CAD oscuro
+            </label>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-xs btn-primary" id="btnRecalcSection">Recalcular Sección</button>
+            <button type="button" class="btn btn-xs btn-accent" id="btnSecExportDxf">Exportar .DXF</button>
+            <button type="button" class="btn btn-xs" id="btnSecExportLsp">AutoLISP (.LSP para DWG)</button>
+            <button type="button" class="btn btn-xs" id="btnSecExportDwg">DWG Local</button>
+            <button type="button" class="btn btn-xs" id="btnSecDownloadSvg">Descargar .SVG</button>
+          </div>
+        </div>
+        <div id="secContourStatus" style="font-size:11.5px;color:var(--text-muted);margin-bottom:6px;"></div>
+        <div id="svgSectionStage" class="svg-stage" style="min-height:460px;"></div>
+      </div>
+    </section>
+
+    <!-- TAB 5: PUENTE EXCEL / AGS / DXF -->
+    <section id="tab-bridge" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><h3>Importar Campaña desde Excel, AGS o Curvas DXF</h3></div>
+          <p style="margin-top:0;color:var(--text-muted);">Importa archivos estructurados sin captura manual repetitiva. Si aún no tienes plantilla, descarga la plantilla estándar de Logs.</p>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div style="border:1px solid var(--border);padding:10px;background:var(--surface-alt);">
+              <strong>1. Libro Excel de Sondeos (.xlsx)</strong>
+              <p style="margin:4px 0 8px;font-size:11.5px;color:var(--text-muted);">Soporta hojas <code>info / boreholes / stratigraphy / water_tables / insitu_tests</code>.</p>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <label class="btn btn-primary" style="cursor:pointer;">Cargar Excel (.xlsx) <input type="file" id="importExcelInput" accept=".xlsx" style="display:none;" /></label>
+                <a class="btn" href="/api/templates/excel">Descargar Plantilla Vacía (.xlsx)</a>
+              </div>
+            </div>
+
+            <div style="border:1px solid var(--border);padding:10px;background:var(--surface-alt);">
+              <strong>2. Estándar Internacional AGS 4.x (.ags)</strong>
+              <p style="margin:4px 0 8px;font-size:11.5px;color:var(--text-muted);">Grupos <code>PROJ, LOCA, GEOL, ISPT, CORE, SAMP, WSTG</code> para intercambio interoperable.</p>
+              <label class="btn" style="cursor:pointer;">Importar Archivo AGS (.ags) <input type="file" id="importAgsInput" accept=".ags,.txt" style="display:none;" /></label>
+            </div>
+
+            <div style="border:1px solid var(--border);padding:10px;background:var(--surface-alt);">
+              <strong>3. Curvas de Nivel Topográficas (.dxf) para Secciones 2D</strong>
+              <p style="margin:4px 0 8px;font-size:11.5px;color:var(--text-muted);">Extrae elevación Z de entidades <code>LWPOLYLINE</code>, <code>POLYLINE</code> y <code>LINE</code> y corta automáticamente el terreno natural.</p>
+              <label class="btn btn-accent" style="cursor:pointer;">Cargar Curvas DXF al Proyecto <input type="file" id="importContoursInput" accept=".dxf" style="display:none;" /></label>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><h3>Vista Previa Estándar AGS 4.1 Generado en Vivo</h3></div>
+          <textarea id="agsLivePreview" rows="20" readonly style="font-family:Consolas,monospace;font-size:11px;background:var(--surface-alt);"></textarea>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 6: INFORMES Y EXPORTACIONES -->
+    <section id="tab-exports" class="tab-panel">
+      <div class="card">
+        <div class="card-header"><h3>Centro de Entregables Vectoriales, CAD y Documentación</h3></div>
+        <div class="exports-grid">
+          <div class="export-card">
+            <span class="export-code">DXF · CAD R12</span>
+            <h4>Plano, Columnas 1D y Sección 2D (AutoCAD DXF)</h4>
+            <p>Archivo DXF AC1009 con bloques <code>SONDEO_MARK</code>, líneas <code>DASHED</code> y capas organizadas listo para abrir o guardar como <code>.DWG</code>.</p>
+            <button type="button" class="btn btn-primary" data-export-fmt="dxf">Descargar .DXF</button>
+          </div>
+          <div class="export-card">
+            <span class="export-code">LSP · DWG BRIDGE</span>
+            <h4>Puente AutoLISP para AutoCAD y Civil 3D</h4>
+            <p>Arrastra el archivo <code>.lsp</code> sobre cualquier <code>.DWG</code> abierto con tu rótulo/cajetín y ejecuta <code>LOGSDRAW</code> para insertar planta, columnas con <code>HATCH</code> reales y sección 2D.</p>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-accent" data-export-fmt="lsp">Descargar Puente .LSP</button>
+              <button type="button" class="btn" data-export-fmt="dwg">Convertir a .DWG</button>
+            </div>
+            <div id="cadEngineNote" style="font-size:11px;color:var(--text-muted);">Detectando conversor CAD local...</div>
+          </div>
+          <div class="export-card">
+            <span class="export-code">PDF · LOGS</span>
+            <h4>Registro Corporativo de Perforaciones</h4>
+            <p>Informe multipágina con encabezado personalizable, columna litológica gráfica, curvas N / N60 / (N1)60, RQD, tablas normativas y observaciones.</p>
+            <button type="button" class="btn btn-primary" data-export-fmt="pdf_logs">Descargar Registros .PDF</button>
+          </div>
+          <div class="export-card">
+            <span class="export-code">PDF · FOTOS</span>
+            <h4>Registro Fotográfico de Exploración</h4>
+            <p>Láminas ordenadas por sondeo con fotografías de sitio, muestras SPT/Shelby y cajas de núcleos anotadas por profundidad.</p>
+            <button type="button" class="btn" data-export-fmt="pdf_photos">Descargar Fotos .PDF</button>
+          </div>
+          <div class="export-card">
+            <span class="export-code">PDF · SECCIÓN</span>
+            <h4>Plano de Localización y Sección Geológica 2D</h4>
+            <p>Incluye plano coordenado en proyección oficial + tabla y sección longitudinal A–A' en formato carta apaisado.</p>
+            <button type="button" class="btn" data-export-fmt="pdf_map_section">Descargar Plano + Sección .PDF</button>
+          </div>
+          <div class="export-card">
+            <span class="export-code">XLSX · FÓRMULAS</span>
+            <h4>Libro Excel Técnico Formulado</h4>
+            <p>Hojas Resumen NSR-10, Estratigrafía y SPT con fórmulas vivas de N, CN, N60, (N1)60 y gráfico integrado de profundidad.</p>
+            <button type="button" class="btn" data-export-fmt="xlsx">Descargar .XLSX</button>
+          </div>
+          <div class="export-card">
+            <span class="export-code">AGS 4.1</span>
+            <h4>Archivo de Intercambio Geotécnico AGS</h4>
+            <p>Exportación completa de campaña bajo esquema estándar AGS 4.1 compatible con plataformas geotécnicas internacionales.</p>
+            <button type="button" class="btn" data-export-fmt="ags">Descargar .AGS</button>
+          </div>
+          <div class="export-card">
+            <span class="export-code">GIS · VECTOR</span>
+            <h4>GeoJSON, KML y Lámina SVG</h4>
+            <p>Capa geoespacial de perforaciones para SIG y sección estratigráfica vectorial limpia en formato SVG.</p>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-xs" data-export-fmt="geojson">GeoJSON</button>
+              <button type="button" class="btn btn-xs" data-export-fmt="kml">KML</button>
+              <button type="button" class="btn btn-xs" data-export-fmt="svg_section">SVG 2D</button>
+              <button type="button" class="btn btn-xs" data-export-fmt="glogs">Proyecto .GLOGS</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="statusbar">
+    <div><span id="sbCrs">EPSG:9377</span> | <span id="sbCounts">0 sondeos · 0 m totales</span></div>
+    <div><span id="sbValidation">Listo</span></div>
+  </footer>
+
+  <!-- MODAL AYUDA F1 CON SIMULADOR INTERACTIVO SPT -->
+  <div class="modal-backdrop" id="helpModal" style="display:none;">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Centro de Ayuda y Referencia Geotécnica — Logs v1.1.0</h3>
+        <button type="button" class="btn btn-xs" id="btnCloseHelp">Cerrar</button>
+      </div>
+      <div class="modal-body">
+        <div class="help-layout">
+          <div id="helpNav"></div>
+          <div id="helpBody"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="/static/js/map.js"></script>
+  <script src="/static/js/charts.js"></script>
+  <script src="/static/js/help.js"></script>
+  <script src="/static/js/app.js"></script>
+</body>
+</html>

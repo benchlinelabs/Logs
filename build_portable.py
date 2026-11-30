@@ -1,0 +1,54 @@
+"""Empaqueta Logs en carpeta ejecutable Windows y ZIP portable (PyInstaller)."""
+
+from __future__ import annotations
+
+import shutil
+import subprocess
+import sys
+import zipfile
+from pathlib import Path
+
+from geologs import __version__
+
+ROOT = Path(__file__).resolve().parent
+
+
+def build_bundle() -> Path:
+    dist_dir = ROOT / "dist"
+    app_dir = dist_dir / "Logs"
+    if app_dir.exists():
+        shutil.rmtree(app_dir, ignore_errors=True)
+
+    icon_path = ROOT / "geologs" / "static" / "assets" / "logs_app.ico"
+    cmd = [
+        sys.executable, "-m", "PyInstaller",
+        "--noconfirm", "--clean", "--onedir", "--windowed",
+        "--name", "Logs",
+        f"--icon={icon_path}",
+        f"--add-data={ROOT / 'geologs' / 'static'};geologs/static",
+        "--hidden-import=uvicorn.logging",
+        "--hidden-import=uvicorn.loops",
+        "--hidden-import=uvicorn.loops.auto",
+        "--hidden-import=uvicorn.protocols",
+        "--hidden-import=uvicorn.protocols.http",
+        "--hidden-import=uvicorn.protocols.http.auto",
+        "--hidden-import=uvicorn.lifespan",
+        "--hidden-import=uvicorn.lifespan.on",
+        "--hidden-import=webview",
+        str(ROOT / "run_logs.py"),
+    ]
+    subprocess.run(cmd, cwd=ROOT, check=True)
+
+    zip_path = dist_dir / f"Logs-{__version__}-Windows-Portable.zip"
+    if zip_path.exists():
+        zip_path.unlink()
+    with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
+        for file_p in app_dir.rglob("*"):
+            if file_p.is_file():
+                zf.write(file_p, Path("Logs") / file_p.relative_to(app_dir))
+    print(f"Paquete portable Logs generado: {zip_path}")
+    return app_dir
+
+
+if __name__ == "__main__":
+    build_bundle()
