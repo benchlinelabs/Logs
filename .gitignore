@@ -1,0 +1,14 @@
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.cache/
+dist/
+build/
+*.spec
+data/logs.db
+data/logs.db-*
+*.log
+.DS_Store
+Thumbs.db
