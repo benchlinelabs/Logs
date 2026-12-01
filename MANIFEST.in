@@ -1,0 +1,2 @@
+recursive-include geologs/static *
+include README.md LICENSE pyproject.toml

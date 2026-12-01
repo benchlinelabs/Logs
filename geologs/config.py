@@ -31,13 +31,24 @@ def _resolve_root() -> Path:
 def _resolve_writable_dir() -> Path:
     if getattr(sys, "frozen", False):
         exe_dir = Path(sys.executable).resolve().parent
-        is_installed = (exe_dir / "unins000.exe").exists() or (exe_dir / ".installed").exists()
+        is_mac_bundle = sys.platform == "darwin" and exe_dir.parts[-2:] == ("Contents", "MacOS")
+        is_installed = (
+            (exe_dir / "unins000.exe").exists()
+            or (exe_dir / ".installed").exists()
+            or (is_mac_bundle and str(exe_dir).startswith("/Applications"))
+        )
         candidates: list[Path] = []
-        if not is_installed:
+        if not is_installed and not is_mac_bundle:
             candidates.append(exe_dir / "data")
-        local = os.environ.get("LOCALAPPDATA")
-        if local:
-            candidates.append(Path(local) / "Benchline" / "Logs")
+        if sys.platform == "darwin":
+            candidates.append(Path.home() / "Library" / "Application Support" / "Benchline" / "Logs")
+        elif sys.platform.startswith("linux"):
+            xdg = os.environ.get("XDG_DATA_HOME")
+            candidates.append((Path(xdg) if xdg else Path.home() / ".local" / "share") / "benchline-logs")
+        else:
+            local = os.environ.get("LOCALAPPDATA")
+            if local:
+                candidates.append(Path(local) / "Benchline" / "Logs")
         candidates.append(Path.home() / ".benchline_logs")
         candidates.append(Path(tempfile.gettempdir()) / "benchline_logs")
         for cand in candidates:

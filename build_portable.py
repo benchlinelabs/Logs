@@ -1,10 +1,12 @@
-"""Empaqueta Logs en carpeta ejecutable Windows y ZIP portable (PyInstaller)."""
+"""Empaqueta Logs para Windows Portable (.zip), macOS (.app / .zip) o Linux (.tar.gz) con PyInstaller."""
 
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 import sys
+import tarfile
 import zipfile
 from pathlib import Path
 
@@ -24,8 +26,7 @@ def build_bundle() -> Path:
         sys.executable, "-m", "PyInstaller",
         "--noconfirm", "--clean", "--onedir", "--windowed",
         "--name", "Logs",
-        f"--icon={icon_path}",
-        f"--add-data={ROOT / 'geologs' / 'static'};geologs/static",
+        f"--add-data={ROOT / 'geologs' / 'static'}{os.pathsep}geologs/static",
         "--hidden-import=uvicorn.logging",
         "--hidden-import=uvicorn.loops",
         "--hidden-import=uvicorn.loops.auto",
@@ -35,14 +36,36 @@ def build_bundle() -> Path:
         "--hidden-import=uvicorn.lifespan",
         "--hidden-import=uvicorn.lifespan.on",
         "--hidden-import=webview",
-        str(ROOT / "run_logs.py"),
     ]
+    if sys.platform == "win32" and icon_path.exists():
+        cmd.append(f"--icon={icon_path}")
+    elif sys.platform == "darwin":
+        cmd.append("--osx-bundle-identifier=io.github.benchlinelabs.logs")
+    cmd.append(str(ROOT / "run_logs.py"))
     subprocess.run(cmd, cwd=ROOT, check=True)
 
     for doc_name in ("README.md", "LICENSE"):
         src_doc = ROOT / doc_name
-        if src_doc.exists():
+        if src_doc.exists() and app_dir.exists():
             shutil.copy2(src_doc, app_dir / doc_name)
+
+    if sys.platform == "darwin":
+        mac_app = dist_dir / "Logs.app"
+        zip_path = dist_dir / f"Logs-{__version__}-macOS.zip"
+        if zip_path.exists():
+            zip_path.unlink()
+        if mac_app.exists():
+            subprocess.run(["ditto", "-c", "-k", "--keepParent", str(mac_app), str(zip_path)], check=True)
+            print(f"Paquete macOS Logs generado: {zip_path}")
+            return mac_app
+    elif sys.platform.startswith("linux"):
+        tgz_path = dist_dir / f"Logs-{__version__}-Linux-x64.tar.gz"
+        if tgz_path.exists():
+            tgz_path.unlink()
+        with tarfile.open(tgz_path, "w:gz") as tf:
+            tf.add(app_dir, arcname="Logs")
+        print(f"Paquete Linux Logs generado: {tgz_path}")
+        return app_dir
 
     zip_path = dist_dir / f"Logs-{__version__}-Windows-Portable.zip"
     if zip_path.exists():

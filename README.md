@@ -9,11 +9,11 @@
 
 [![Version](https://img.shields.io/badge/versión-1.1.0-0072B2.svg)](pyproject.toml)
 [![Python](https://img.shields.io/badge/python-3.10%2B-3776ab.svg)](pyproject.toml)
-[![Platform](https://img.shields.io/badge/plataforma-Windows%2010%2F11%20x64-0078d6.svg)](installer/setup.iss)
+[![Platform](https://img.shields.io/badge/plataformas-Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-0078d6.svg)](pyproject.toml)
 [![Standards](https://img.shields.io/badge/normativa-ASTM%20%C2%B7%20NSR--10%20%C2%B7%20AGS%204.1-0f766e.svg)](#capacidades-técnicas-y-normativa)
 [![License: MIT](https://img.shields.io/badge/licencia-MIT-10b981.svg)](LICENSE)
 
-[Instalación](#instalación-en-windows) · [Capacidades](#capacidades-técnicas-y-normativa) · [Puente AutoCAD / Civil 3D](#flujo-de-trabajo-autocad--civil-3d) · [Galería](#galería-técnica) · [Compilación y Pruebas](#ejecución-desde-código-fuente-y-compilación)
+[Instalación](#instalación-multiplataforma) · [Capacidades](#capacidades-técnicas-y-normativa) · [Puente AutoCAD / Civil 3D](#flujo-de-trabajo-autocad--civil-3d) · [Galería](#galería-técnica) · [Compilación y Pruebas](#ejecución-desde-código-fuente-y-compilación)
 
 </div>
 
@@ -23,18 +23,29 @@
 
 ---
 
-## Instalación en Windows
+## Instalación Multiplataforma
 
-### Opción A — Instalador Clásico de Windows (`Setup.exe` — Recomendado)
+### Opción A — Instalador Clásico de Windows (`Setup.exe`)
 
 1. Descarga **`Logs-Setup-1.1.0.exe`** desde la sección [Releases](https://github.com/benchlinelabs/Logs/releases).
 2. Ejecuta el asistente de instalación: instala por usuario en `%LOCALAPPDATA%\Programs\Logs`, crea accesos directos e incluye desinstalador estándar de Windows.
 3. Las campañas y bases de datos se guardan en `%LOCALAPPDATA%\Benchline\Logs\logs.db`, separadas de los binarios ejecutables para preservar los proyectos entre actualizaciones.
 
-### Opción B — Paquete Portable (`.zip`)
+### Opción B — Paquete Portable Windows (`.zip`)
 
 1. Descarga y descomprime **`Logs-1.1.0-Windows-Portable.zip`**.
-2. Ejecuta **`Logs.exe`**.
+2. Ejecuta **`Logs.exe`**. La base de datos se crea en `./data/logs.db` junto al ejecutable.
+
+### Opción C — macOS / Linux / Paquete Python (`pip`)
+
+- **macOS**: descarga `Logs-1.1.0-macOS.dmg` o `Logs-1.1.0-macOS.zip` desde [Releases](https://github.com/benchlinelabs/Logs/releases) (`~/Library/Application Support/Benchline/Logs`).
+- **Linux**: descarga `Logs-1.1.0-Linux-x64.tar.gz` (`~/.local/share/benchline-logs`).
+- **Python (`pip install`)**:
+
+```bash
+pip install git+https://github.com/benchlinelabs/Logs.git
+logs-app
+```
 
 ---
 

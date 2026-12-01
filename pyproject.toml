@@ -40,3 +40,12 @@ logs-app = "geologs.launcher:main"
 
 [tool.setuptools.packages.find]
 include = ["geologs*"]
+
+[tool.setuptools.package-data]
+geologs = [
+    "static/*",
+    "static/assets/*",
+    "static/css/*",
+    "static/js/*",
+    "static/vendor/*",
+]
