@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "geologs-studio"
-version = "1.2.0"
+version = "1.3.0"
 description = "Logs: Software científico de código abierto para registros de perforación, corrección SPT/RQD, secciones estratigráficas 2D y exportación DXF/AGS/PDF."
 readme = "README.md"
 license = {text = "MIT"}

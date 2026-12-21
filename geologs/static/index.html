@@ -72,11 +72,11 @@
         <div class="brand-block">
           <img src="/static/assets/logs_mark.svg" alt="Logs" class="brand-mark" />
           <span class="brand-title">Logs</span>
-          <span class="ver-badge">v1.2.0</span>
+          <span class="ver-badge">v1.3.0</span>
         </div>
         <div class="tb-sep"></div>
         <button type="button" class="btn" id="btnNewBorehole">+ Nuevo Sondeo</button>
-        <button type="button" class="btn" id="btnGoBridge">Importar Excel / AGS</button>
+        <button type="button" class="btn" id="btnGoOrders">Órdenes de Ensayo</button>
         <button type="button" class="btn btn-accent" id="btnTopDxf">Exportar DXF</button>
         <button type="button" class="btn btn-primary" id="btnTopPdfLogs">Registro PDF</button>
         <button type="button" class="btn" id="btnTopHelp">? Ayuda</button>
@@ -94,7 +94,8 @@
       <button type="button" class="nav-tab" data-tab="tab-engine">3. Motor SPT, RQD y NSR-10</button>
       <button type="button" class="nav-tab" data-tab="tab-section">4. Secciones 2D y CAD DXF</button>
       <button type="button" class="nav-tab" data-tab="tab-bridge">5. Puente Excel, AGS y Curvas DXF</button>
-      <button type="button" class="nav-tab" data-tab="tab-exports">6. Informes y Exportaciones</button>
+      <button type="button" class="nav-tab" data-tab="tab-orders">6. Órdenes de Ensayo</button>
+      <button type="button" class="nav-tab" data-tab="tab-exports">7. Plantillas, Logos y Exportación</button>
     </nav>
   </header>
 
@@ -361,11 +362,185 @@
       </div>
     </section>
 
-    <!-- TAB 6: INFORMES Y EXPORTACIONES -->
+    <!-- TAB 6: ÓRDENES DE ENSAYO DE LABORATORIO -->
+    <section id="tab-orders" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <h3 style="margin:0;">Órdenes de Ensayo de Laboratorio (INVIAS 2022 / ASTM)</h3>
+            <select id="orderSelect" style="width:210px;"></select>
+            <button type="button" class="btn btn-xs" id="btnNewOrder">+ Nueva Orden</button>
+            <button type="button" class="btn btn-xs btn-accent" id="btnAutoFillOrder">Auto-llenar desde Sondeos</button>
+            <button type="button" class="btn btn-xs btn-primary" id="btnSaveOrder">Guardar Orden</button>
+            <button type="button" class="btn btn-xs btn-danger" id="btnDeleteOrder">Eliminar</button>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-xs btn-primary" id="btnExportOrderPdf">Orden PDF</button>
+            <button type="button" class="btn btn-xs btn-accent" id="btnExportOrderXlsx">Orden Excel (.xlsx)</button>
+            <button type="button" class="btn btn-xs" id="btnExportOrderGeorder">Enviar a GeoLab (.georder.json)</button>
+          </div>
+        </div>
+
+        <div class="form-grid-3" style="margin-bottom:8px;">
+          <div class="field"><label>Orden N°</label><input type="text" id="ordNumber" value="OE-2026-001" /></div>
+          <div class="field">
+            <label>Tipo de Matriz de Ensayos</label>
+            <select id="ordType">
+              <option value="suelos">Suelos y Geotecnia (INV E-122 a E-154-22)</option>
+              <option value="pavimentos">Pavimentos y Granulares (Proctor / CBR / Ángeles)</option>
+            </select>
+          </div>
+          <div class="field"><label>Fecha de Orden</label><input type="date" id="ordDate" /></div>
+          <div class="field"><label>Solicitante / Geotecnista</label><input type="text" id="ordRequester" /></div>
+          <div class="field"><label>Laboratorio Asignado</label><input type="text" id="ordLabName" /></div>
+          <div class="field"><label>Contrato / Fuente</label><input type="text" id="ordContract" /></div>
+          <div class="field"><label>Responsable Recepción Lab.</label><input type="text" id="ordAssignedTo" /></div>
+          <div class="field"><label>Fecha Asignación</label><input type="date" id="ordDateAssigned" /></div>
+          <div class="field"><label>Fecha Entrega Estimada</label><input type="date" id="ordDateDelivery" /></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h4>Matriz de Muestras y Ensayos Solicitados</h4>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <span class="status-pill" id="orderSummaryBadge">0 muestras · 0 ensayos</span>
+            <button type="button" class="btn btn-xs" id="btnAddOrderRow">+ Agregar Muestra</button>
+          </div>
+        </div>
+        <div class="table-wrap max-h-340">
+          <table class="data-table order-matrix-table" id="orderMatrixTable">
+            <thead></thead>
+            <tbody></tbody>
+            <tfoot></tfoot>
+          </table>
+        </div>
+        <div class="field full" style="margin-top:8px;">
+          <label>Observaciones y condiciones técnicas de la orden</label>
+          <textarea id="ordNotes" rows="3"></textarea>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 7: PLANTILLAS, LOGOS, FIRMAS Y EXPORTACIONES -->
     <section id="tab-exports" class="tab-panel">
       <div class="card">
-        <div class="card-header"><h3>Centro de Entregables Vectoriales, CAD y Documentación</h3></div>
+        <div class="card-header">
+          <h3>1. Plantilla de Registro de Perforación, Logos y Firmas</h3>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-xs btn-primary" id="btnSaveReportConfig">Guardar Configuración de Formato</button>
+            <button type="button" class="btn btn-xs btn-accent" id="btnExportTplPdf">Exportar Registros PDF</button>
+            <button type="button" class="btn btn-xs" id="btnExportTplXlsx">Exportar Registros Excel (.xlsx)</button>
+          </div>
+        </div>
+
+        <div class="tpl-grid" id="templateCards">
+          <button type="button" class="tpl-card active" data-tpl="gint_tabloid">
+            <span class="tpl-tag">Tabloide 17×11 · Multipágina</span>
+            <strong>Plantilla gINT Suelo / Roca</strong>
+            <small>Formato consultoría 5G con columna USCS achurada, golpes SPT, barras RQD, gráfico combinado N/N60/LP-w-LL, resumen de laboratorio y registro fotográfico de cajas por profundidad.</small>
+          </button>
+          <button type="button" class="tpl-card" data-tpl="campo_vertical">
+            <span class="tpl-tag">Carta Vertical · Consultoría</span>
+            <strong>Registro de Perforación Campo</strong>
+            <small>Formato clásico vertical de consultoría vial/INVIAS con equipo, martillo SPT (63.5 kg / 0.76 m), tabla de golpes 6"/12"/18", recuperación, RQD, gráfica SPT y firmas.</small>
+          </button>
+          <button type="button" class="tpl-card" data-tpl="apique_inv101">
+            <span class="tpl-tag">Carta · INV E-101-22</span>
+            <strong>Perfil de Apique / Calicata</strong>
+            <small>Columna estratigráfica escalada, horizontes, muestras (B/L/Bl), humedad natural, límites LL/LP, clasificación SUCS, tira fotográfica y cuadro de firmas.</small>
+          </button>
+        </div>
+
+        <div class="form-grid-3">
+          <div class="field"><label>Código Proyecto / Formato</label><input type="text" id="rcProjectCode" /></div>
+          <div class="field"><label>Contrato / Referencia</label><input type="text" id="rcContractRef" /></div>
+          <div class="field"><label>Revisión (ej. Rev. 1)</label><input type="text" id="rcRevision" /></div>
+          <div class="field"><label>Subtítulo Empresa</label><input type="text" id="rcCompanySub" /></div>
+          <div class="field"><label>Dirección / Contacto Empresa</label><input type="text" id="rcCompanyContact" /></div>
+          <div class="field"><label>Metros por hoja (gINT)</label><input type="number" step="1" min="4" max="25" id="rcMetersPerPage" value="10" /></div>
+          <div class="field"><label>Operador / Perforador</label><input type="text" id="rcOperator" /></div>
+          <div class="field"><label>Ingeniero / Inspector</label><input type="text" id="rcInspector" /></div>
+          <div class="field"><label>Geólogo</label><input type="text" id="rcGeologist" /></div>
+          <div class="field"><label>Digitalizó</label><input type="text" id="rcDigitizer" /></div>
+          <div class="field"><label>Revisó</label><input type="text" id="rcReviewer" /></div>
+          <div class="field"><label>Aprobó / Director</label><input type="text" id="rcApprover" /></div>
+          <div class="field"><label>Taladro / Equipo de Perforación</label><input type="text" id="rcRig" /></div>
+          <div class="field"><label>Revestimiento (HW / NW)</label><input type="text" id="rcCasing" /></div>
+          <div class="field"><label>Instrumento Topográfico</label><input type="text" id="rcGps" /></div>
+          <div class="field"><label>Fecha Comienzo</label><input type="date" id="rcDateStart" /></div>
+          <div class="field"><label>Fecha Finalización</label><input type="date" id="rcDateEnd" /></div>
+          <div class="field"><label>Abscisa / Tramo</label><input type="text" id="rcAbscissa" /></div>
+          <div class="field"><label>Departamento</label><input type="text" id="rcDept" /></div>
+          <div class="field"><label>Municipio</label><input type="text" id="rcMuni" /></div>
+          <div class="field"><label>Lectura N.A. 6 AM / 6 PM</label><input type="text" id="rcWaterAmPm" placeholder="Ej: 2.40 m / 2.45 m" /></div>
+        </div>
+
+        <div class="brand-uploads">
+          <div class="upload-box">
+            <strong style="font-size:11px;">Logo Consultor / Empresa</strong>
+            <div id="prevLogoCompany" class="upload-placeholder">Sin logo cargado</div>
+            <div style="display:flex;gap:4px;">
+              <label class="btn btn-xs" style="cursor:pointer;">Cargar <input type="file" id="upLogoCompany" accept="image/*" style="display:none;" /></label>
+              <button type="button" class="btn btn-xs btn-danger" data-clear-img="logo_company_b64">Quitar</button>
+            </div>
+          </div>
+          <div class="upload-box">
+            <strong style="font-size:11px;">Logo Cliente / Concesión</strong>
+            <div id="prevLogoClient" class="upload-placeholder">Opcional</div>
+            <div style="display:flex;gap:4px;">
+              <label class="btn btn-xs" style="cursor:pointer;">Cargar <input type="file" id="upLogoClient" accept="image/*" style="display:none;" /></label>
+              <button type="button" class="btn btn-xs btn-danger" data-clear-img="logo_client_b64">Quitar</button>
+            </div>
+          </div>
+          <div class="upload-box">
+            <strong style="font-size:11px;">Firma Operador / Campo</strong>
+            <div id="prevSigOperator" class="upload-placeholder">Opcional</div>
+            <div style="display:flex;gap:4px;">
+              <label class="btn btn-xs" style="cursor:pointer;">Cargar <input type="file" id="upSigOperator" accept="image/*" style="display:none;" /></label>
+              <button type="button" class="btn btn-xs btn-danger" data-clear-img="sig_operator_b64">Quitar</button>
+            </div>
+          </div>
+          <div class="upload-box">
+            <strong style="font-size:11px;">Firma Revisó</strong>
+            <div id="prevSigReviewer" class="upload-placeholder">Opcional</div>
+            <div style="display:flex;gap:4px;">
+              <label class="btn btn-xs" style="cursor:pointer;">Cargar <input type="file" id="upSigReviewer" accept="image/*" style="display:none;" /></label>
+              <button type="button" class="btn btn-xs btn-danger" data-clear-img="sig_reviewer_b64">Quitar</button>
+            </div>
+          </div>
+          <div class="upload-box">
+            <strong style="font-size:11px;">Firma Aprobó / Director</strong>
+            <div id="prevSigApprover" class="upload-placeholder">Opcional</div>
+            <div style="display:flex;gap:4px;">
+              <label class="btn btn-xs" style="cursor:pointer;">Cargar <input type="file" id="upSigApprover" accept="image/*" style="display:none;" /></label>
+              <button type="button" class="btn btn-xs btn-danger" data-clear-img="sig_approver_b64">Quitar</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><h3>2. Centro de Entregables Vectoriales, CAD y Documentación</h3></div>
         <div class="exports-grid">
+          <div class="export-card">
+            <span class="export-code">PDF · PLANTILLA ACTIVA</span>
+            <h4>Registros de Perforación (.PDF)</h4>
+            <p>Genera el registro completo con la plantilla seleccionada (gINT Tabloide, Campo Vertical o Apique INV E-101), logos, fotos y cuadro de firmas.</p>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-primary" data-export-fmt="pdf_logs">Campaña Completa .PDF</button>
+              <button type="button" class="btn" id="btnExportActiveBhPdf">Solo Sondeo Activo</button>
+            </div>
+          </div>
+          <div class="export-card">
+            <span class="export-code">XLSX · PLANTILLA + FÓRMULAS</span>
+            <h4>Registros + Cálculos en Excel (.XLSX)</h4>
+            <p>Hojas imprimibles por sondeo con logos, firmas, fotos y gráfico SPT + hojas formuladas Resumen NSR-10, Estratigrafía y SPT.</p>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-accent" data-export-fmt="xlsx">Descargar .XLSX Completo</button>
+              <button type="button" class="btn" id="btnExportActiveBhXlsx">Solo Sondeo Activo</button>
+            </div>
+          </div>
           <div class="export-card">
             <span class="export-code">DXF · CAD R12</span>
             <h4>Plano, Columnas 1D y Sección 2D (AutoCAD DXF)</h4>
@@ -383,12 +558,6 @@
             <div id="cadEngineNote" style="font-size:11px;color:var(--text-muted);">Detectando conversor CAD local...</div>
           </div>
           <div class="export-card">
-            <span class="export-code">PDF · LOGS</span>
-            <h4>Registro Corporativo de Perforaciones</h4>
-            <p>Informe multipágina con encabezado personalizable, columna litológica gráfica, curvas N / N60 / (N1)60, RQD, tablas normativas y observaciones.</p>
-            <button type="button" class="btn btn-primary" data-export-fmt="pdf_logs">Descargar Registros .PDF</button>
-          </div>
-          <div class="export-card">
             <span class="export-code">PDF · FOTOS</span>
             <h4>Registro Fotográfico de Exploración</h4>
             <p>Láminas ordenadas por sondeo con fotografías de sitio, muestras SPT/Shelby y cajas de núcleos anotadas por profundidad.</p>
@@ -399,12 +568,6 @@
             <h4>Plano de Localización y Sección Geológica 2D</h4>
             <p>Incluye plano coordenado en proyección oficial + tabla y sección longitudinal A–A' en formato carta apaisado.</p>
             <button type="button" class="btn" data-export-fmt="pdf_map_section">Descargar Plano + Sección .PDF</button>
-          </div>
-          <div class="export-card">
-            <span class="export-code">XLSX · FÓRMULAS</span>
-            <h4>Libro Excel Técnico Formulado</h4>
-            <p>Hojas Resumen NSR-10, Estratigrafía y SPT con fórmulas vivas de N, CN, N60, (N1)60 y gráfico integrado de profundidad.</p>
-            <button type="button" class="btn" data-export-fmt="xlsx">Descargar .XLSX</button>
           </div>
           <div class="export-card">
             <span class="export-code">AGS 4.1</span>
@@ -437,7 +600,7 @@
   <div class="modal-backdrop" id="helpModal" style="display:none;">
     <div class="modal">
       <div class="modal-header">
-        <h3>Centro de Ayuda y Referencia Geotécnica — Logs v1.1.0</h3>
+        <h3>Centro de Ayuda y Referencia Geotécnica — Logs v1.3.0</h3>
         <button type="button" class="btn btn-xs" id="btnCloseHelp">Cerrar</button>
       </div>
       <div class="modal-body">

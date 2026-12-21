@@ -265,6 +265,41 @@ input:focus, select:focus, textarea:focus { outline: 1px solid var(--primary); b
 .toast.error { border-left-color: var(--danger); }
 .toast.success { border-left-color: var(--ok); }
 
+/* Plantillas corporativas, logos y órdenes de ensayo (v1.3.0) */
+.tpl-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
+.tpl-card {
+  border: 1.5px solid var(--border); background: var(--surface-alt); border-radius: 3px;
+  padding: 10px; cursor: pointer; text-align: left; font-family: inherit; color: var(--text);
+  display: flex; flex-direction: column; gap: 4px; transition: border-color 0.15s, background 0.15s;
+}
+.tpl-card:hover { border-color: var(--primary); }
+.tpl-card.active {
+  border-color: var(--primary); background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--primary);
+}
+.tpl-tag {
+  font-family: Consolas, monospace; font-size: 10px; font-weight: 700;
+  color: var(--accent); text-transform: uppercase; letter-spacing: 0.4px;
+}
+.tpl-card strong { font-size: 12.5px; color: var(--text); }
+.tpl-card small { font-size: 11px; color: var(--text-muted); line-height: 1.35; }
+
+.brand-uploads { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; margin-top: 8px; }
+.upload-box {
+  border: 1px dashed var(--border); background: var(--surface-alt); border-radius: 3px;
+  padding: 8px; display: flex; flex-direction: column; gap: 6px; align-items: center; text-align: center;
+}
+.upload-box img {
+  max-width: 100%; max-height: 46px; object-fit: contain; background: #ffffff;
+  border: 1px solid var(--border-soft); padding: 2px; border-radius: 2px;
+}
+.upload-placeholder { font-size: 10.5px; color: var(--text-muted); padding: 10px 4px; }
+
+.order-matrix-table th { font-size: 10.5px; text-align: center; line-height: 1.2; padding: 5px 4px; }
+.order-matrix-table td { text-align: center; padding: 3px 4px; }
+.order-matrix-table input[type="checkbox"] { width: 15px; height: 15px; cursor: pointer; accent-color: var(--accent); }
+.order-totals-row td { background: var(--surface-alt); font-weight: 700; font-family: Consolas, monospace; }
+
 @media (max-width: 1120px) {
-  .split-gis, .split-editor, .grid-2, .help-layout { grid-template-columns: 1fr; }
+  .split-gis, .split-editor, .grid-2, .help-layout, .tpl-grid { grid-template-columns: 1fr; }
 }

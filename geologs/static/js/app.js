@@ -1,5 +1,6 @@
 (() => {
   const LITH_CODES = ["FILL", "CL", "CH", "ML", "MH", "SC", "SM", "SP", "GC", "GP", "PT", "SHALE", "SANDSTONE", "LIMESTONE", "IGNEOUS"];
+  const SAMPLE_TYPES = ["SS", "SH", "B", "L", "BL", "N"];
 
   const state = {
     projectId: null,
@@ -8,6 +9,10 @@
     darkColSvg: false,
     photosDraft: [],
     cadStatus: null,
+    reportConfig: {},
+    orderCatalog: {},
+    activeOrderId: null,
+    orderItemsDraft: [],
   };
 
   function toast(msg, kind = "info") {
@@ -41,6 +46,8 @@
       setTimeout(() => window.LogsCharts.resizeAll(), 60);
     }
     if (tabId === "tab-bridge") refreshAgsPreview();
+    if (tabId === "tab-orders") renderOrderPanel();
+    if (tabId === "tab-exports") populateReportConfigForm();
   }
 
   async function loadProject(projectId) {
@@ -48,9 +55,14 @@
     const data = await api(`/api/projects/${projectId}?cn_method=${encodeURIComponent(cn)}&dark_svg=${state.darkColSvg}`);
     state.projectId = data.project.id;
     state.bundle = data;
+    state.reportConfig = { ...(data.project.report_config || {}) };
     const bhs = data.project.boreholes || [];
     if (!state.activeBhId || !bhs.some((b) => b.id === state.activeBhId)) {
       state.activeBhId = bhs.length ? bhs[0].id : null;
+    }
+    const orders = data.project.lab_orders || [];
+    if (!state.activeOrderId || !orders.some((o) => o.id === state.activeOrderId)) {
+      state.activeOrderId = orders.length ? orders[0].id : null;
     }
     renderAll();
   }
@@ -63,6 +75,7 @@
     try {
       const h = await api("/api/health");
       state.cadStatus = h.cad_converter || null;
+      state.orderCatalog = h.lab_order_catalog || {};
       const noteEl = document.getElementById("cadEngineNote");
       if (noteEl && state.cadStatus) {
         noteEl.textContent = state.cadStatus.available
@@ -138,6 +151,8 @@
     populateSelectors();
     populateEditorForm();
     renderEngineView();
+    populateReportConfigForm();
+    renderOrderPanel();
     document.getElementById("svgSectionStage").innerHTML = b.section_svg || "";
     document.getElementById("secContourStatus").textContent =
       `Curvas topográficas cargadas: ${b.contour_segments_count || 0} segmentos DXF | Longitud de sección: ${b.section?.length_m ?? 0} m`;
@@ -155,6 +170,257 @@
       selEn.value = String(state.activeBhId);
     }
   }
+
+  // ---- PLANTILLAS, LOGOS Y FIRMAS (v1.3.0) ----
+
+  function _renderImgPreview(elId, b64, emptyLabel) {
+    const el = document.getElementById(elId);
+    if (!el) return;
+    if (b64) {
+      el.innerHTML = `<img src="${b64}" alt="Vista previa" />`;
+      el.classList.remove("upload-placeholder");
+    } else {
+      el.textContent = emptyLabel;
+      el.classList.add("upload-placeholder");
+    }
+  }
+
+  function populateReportConfigForm() {
+    const c = state.reportConfig || {};
+    const activeTpl = c.template_style || "gint_tabloid";
+    document.querySelectorAll("#templateCards .tpl-card").forEach((card) => {
+      card.classList.toggle("active", card.dataset.tpl === activeTpl);
+    });
+    const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v ?? ""; };
+    setVal("rcProjectCode", c.project_code || "GEO-2026-001");
+    setVal("rcContractRef", c.contract_ref || "");
+    setVal("rcRevision", c.revision || "Rev. 0");
+    setVal("rcCompanySub", c.company_subtitle || "");
+    setVal("rcCompanyContact", c.company_contact || "");
+    setVal("rcMetersPerPage", c.meters_per_page ?? 10);
+    setVal("rcOperator", c.operator_name || "");
+    setVal("rcInspector", c.inspector_name || "");
+    setVal("rcGeologist", c.geologist_name || "");
+    setVal("rcDigitizer", c.digitizer_name || "");
+    setVal("rcReviewer", c.reviewer_name || "");
+    setVal("rcApprover", c.approver_name || "");
+    setVal("rcRig", c.rig_equipment || "");
+    setVal("rcCasing", c.casing_type || "HW / NW");
+    setVal("rcGps", c.gps_instrument || "GNSS RTK");
+    setVal("rcDateStart", c.date_start || "");
+    setVal("rcDateEnd", c.date_end || "");
+    setVal("rcAbscissa", c.abscissa || "");
+    setVal("rcDept", c.department || "");
+    setVal("rcMuni", c.municipality || "");
+    const am = c.water_level_am || "";
+    const pm = c.water_level_pm || "";
+    setVal("rcWaterAmPm", am || pm ? `${am} / ${pm}` : "");
+
+    _renderImgPreview("prevLogoCompany", c.logo_company_b64, "Sin logo cargado");
+    _renderImgPreview("prevLogoClient", c.logo_client_b64, "Opcional");
+    _renderImgPreview("prevSigOperator", c.sig_operator_b64, "Opcional");
+    _renderImgPreview("prevSigReviewer", c.sig_reviewer_b64, "Opcional");
+    _renderImgPreview("prevSigApprover", c.sig_approver_b64, "Opcional");
+  }
+
+  function readReportConfigForm() {
+    const activeCard = document.querySelector("#templateCards .tpl-card.active");
+    const waterRaw = (document.getElementById("rcWaterAmPm")?.value || "").split("/");
+    return {
+      ...state.reportConfig,
+      template_style: activeCard ? activeCard.dataset.tpl : "gint_tabloid",
+      project_code: document.getElementById("rcProjectCode")?.value || "",
+      contract_ref: document.getElementById("rcContractRef")?.value || "",
+      revision: document.getElementById("rcRevision")?.value || "Rev. 0",
+      company_subtitle: document.getElementById("rcCompanySub")?.value || "",
+      company_contact: document.getElementById("rcCompanyContact")?.value || "",
+      meters_per_page: Number(document.getElementById("rcMetersPerPage")?.value || 10),
+      operator_name: document.getElementById("rcOperator")?.value || "",
+      inspector_name: document.getElementById("rcInspector")?.value || "",
+      geologist_name: document.getElementById("rcGeologist")?.value || "",
+      digitizer_name: document.getElementById("rcDigitizer")?.value || "",
+      reviewer_name: document.getElementById("rcReviewer")?.value || "",
+      approver_name: document.getElementById("rcApprover")?.value || "",
+      rig_equipment: document.getElementById("rcRig")?.value || "",
+      casing_type: document.getElementById("rcCasing")?.value || "HW / NW",
+      gps_instrument: document.getElementById("rcGps")?.value || "GNSS RTK",
+      date_start: document.getElementById("rcDateStart")?.value || "",
+      date_end: document.getElementById("rcDateEnd")?.value || "",
+      abscissa: document.getElementById("rcAbscissa")?.value || "",
+      department: document.getElementById("rcDept")?.value || "",
+      municipality: document.getElementById("rcMuni")?.value || "",
+      water_level_am: (waterRaw[0] || "").trim(),
+      water_level_pm: (waterRaw[1] || "").trim(),
+    };
+  }
+
+  async function saveReportConfig(silent = false) {
+    if (!state.projectId) return;
+    const cfg = readReportConfigForm();
+    const res = await api(`/api/projects/${state.projectId}/report-config`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(cfg),
+    });
+    state.reportConfig = res.report_config;
+    if (state.bundle?.project) state.bundle.project.report_config = res.report_config;
+    populateReportConfigForm();
+    if (!silent) toast("Plantilla, logos y firmas guardados.", "success");
+  }
+
+  // ---- ÓRDENES DE ENSAYO DE LABORATORIO ----
+
+  function _getActiveOrder() {
+    const orders = state.bundle?.project?.lab_orders || [];
+    return orders.find((o) => o.id === state.activeOrderId) || orders[0] || null;
+  }
+
+  function renderOrderPanel() {
+    const orders = state.bundle?.project?.lab_orders || [];
+    const sel = document.getElementById("orderSelect");
+    if (!sel) return;
+    sel.innerHTML = orders.length
+      ? orders.map((o) => `<option value="${o.id}">${o.order_number} (${o.order_type})</option>`).join("")
+      : `<option value="">Sin órdenes guardadas</option>`;
+    const ord = _getActiveOrder();
+    if (ord) {
+      state.activeOrderId = ord.id;
+      sel.value = String(ord.id);
+      document.getElementById("ordNumber").value = ord.order_number || "OE-2026-001";
+      document.getElementById("ordType").value = ord.order_type || "suelos";
+      document.getElementById("ordDate").value = ord.order_date || new Date().toISOString().slice(0, 10);
+      document.getElementById("ordRequester").value = ord.requester || "";
+      document.getElementById("ordLabName").value = ord.lab_name || "";
+      document.getElementById("ordContract").value = ord.contract_ref || "";
+      document.getElementById("ordAssignedTo").value = ord.assigned_to || "";
+      document.getElementById("ordDateAssigned").value = ord.date_assigned || "";
+      document.getElementById("ordDateDelivery").value = ord.date_delivery || "";
+      document.getElementById("ordNotes").value = ord.notes || "";
+      state.orderItemsDraft = (ord.items || []).map((it) => ({ ...it, tests: { ...(it.tests || {}) } }));
+    } else {
+      state.activeOrderId = null;
+      document.getElementById("ordNumber").value = "OE-2026-001";
+      document.getElementById("ordDate").value = new Date().toISOString().slice(0, 10);
+      document.getElementById("ordRequester").value = state.bundle?.project?.responsible || "";
+      document.getElementById("ordLabName").value = "Laboratorio de Suelos y Materiales ISO/IEC 17025";
+      document.getElementById("ordContract").value = state.reportConfig?.contract_ref || "";
+      if (!state.orderItemsDraft.length) state.orderItemsDraft = [];
+    }
+    renderOrderMatrixTable();
+  }
+
+  function renderOrderMatrixTable() {
+    const otype = document.getElementById("ordType")?.value || "suelos";
+    const cols = state.orderCatalog[otype] || state.orderCatalog.suelos || [];
+    const thead = document.querySelector("#orderMatrixTable thead");
+    const tbody = document.querySelector("#orderMatrixTable tbody");
+    const tfoot = document.querySelector("#orderMatrixTable tfoot");
+    if (!thead || !tbody || !tfoot) return;
+
+    thead.innerHTML = `<tr>
+      <th style="min-width:74px;">Sondeo</th>
+      <th style="min-width:68px;">Muestra</th>
+      <th style="min-width:60px;">Tipo</th>
+      <th style="min-width:64px;">De (m)</th>
+      <th style="min-width:64px;">A (m)</th>
+      <th style="min-width:58px;">SUCS</th>
+      ${cols.map((c) => `<th title="${c.name} (${c.std} / ${c.astm})">${c.short}<br><span style="font-weight:400;font-size:9.5px;color:var(--text-muted);">${c.std}</span></th>`).join("")}
+      <th style="width:32px;"></th>
+    </tr>`;
+
+    tbody.innerHTML = state.orderItemsDraft.map((item, rIdx) => {
+      const tpOpts = SAMPLE_TYPES.map((t) => `<option value="${t}" ${item.sample_type === t ? "selected" : ""}>${t}</option>`).join("");
+      return `<tr data-row="${rIdx}">
+        <td><input type="text" class="om-bh" value="${item.borehole || ""}" style="width:68px;" /></td>
+        <td><input type="text" class="om-smp" value="${item.sample_code || ""}" style="width:62px;" /></td>
+        <td><select class="om-tp" style="width:54px;">${tpOpts}</select></td>
+        <td><input type="number" step="0.05" class="om-z0" value="${item.depth_from_m ?? 0}" style="width:58px;" /></td>
+        <td><input type="number" step="0.05" class="om-z1" value="${item.depth_to_m ?? 1.5}" style="width:58px;" /></td>
+        <td><input type="text" class="om-uscs" value="${item.uscs || ""}" style="width:52px;" /></td>
+        ${cols.map((c) => `<td><input type="checkbox" class="om-chk" data-key="${c.key}" ${item.tests?.[c.key] ? "checked" : ""} /></td>`).join("")}
+        <td><button type="button" class="btn btn-xs btn-danger om-del">×</button></td>
+      </tr>`;
+    }).join("");
+
+    tbody.querySelectorAll("tr").forEach((tr) => {
+      const idx = Number(tr.dataset.row);
+      tr.querySelector(".om-bh").onchange = (e) => { state.orderItemsDraft[idx].borehole = e.target.value; };
+      tr.querySelector(".om-smp").onchange = (e) => { state.orderItemsDraft[idx].sample_code = e.target.value; };
+      tr.querySelector(".om-tp").onchange = (e) => { state.orderItemsDraft[idx].sample_type = e.target.value; };
+      tr.querySelector(".om-z0").onchange = (e) => { state.orderItemsDraft[idx].depth_from_m = Number(e.target.value || 0); };
+      tr.querySelector(".om-z1").onchange = (e) => { state.orderItemsDraft[idx].depth_to_m = Number(e.target.value || 0); };
+      tr.querySelector(".om-uscs").onchange = (e) => { state.orderItemsDraft[idx].uscs = e.target.value; };
+      tr.querySelectorAll(".om-chk").forEach((chk) => {
+        chk.onchange = () => {
+          state.orderItemsDraft[idx].tests = state.orderItemsDraft[idx].tests || {};
+          state.orderItemsDraft[idx].tests[chk.dataset.key] = chk.checked;
+          updateOrderTotals();
+        };
+      });
+      tr.querySelector(".om-del").onclick = () => {
+        state.orderItemsDraft.splice(idx, 1);
+        renderOrderMatrixTable();
+      };
+    });
+
+    updateOrderTotals();
+  }
+
+  function updateOrderTotals() {
+    const otype = document.getElementById("ordType")?.value || "suelos";
+    const cols = state.orderCatalog[otype] || state.orderCatalog.suelos || [];
+    const tfoot = document.querySelector("#orderMatrixTable tfoot");
+    if (!tfoot) return;
+    let grand = 0;
+    const sums = cols.map((c) => {
+      const cnt = state.orderItemsDraft.reduce((acc, it) => acc + (it.tests?.[c.key] ? 1 : 0), 0);
+      grand += cnt;
+      return cnt;
+    });
+    tfoot.innerHTML = `<tr class="order-totals-row">
+      <td colspan="6" style="text-align:right;">TOTAL ENSAYOS (${grand}):</td>
+      ${sums.map((n) => `<td>${n}</td>`).join("")}
+      <td></td>
+    </tr>`;
+    const badge = document.getElementById("orderSummaryBadge");
+    if (badge) badge.textContent = `${state.orderItemsDraft.length} muestras · ${grand} ensayos`;
+  }
+
+  async function saveCurrentOrder(silent = false) {
+    if (!state.projectId) return null;
+    const payload = {
+      id: state.activeOrderId,
+      order_number: document.getElementById("ordNumber").value || "OE-2026-001",
+      order_type: document.getElementById("ordType").value || "suelos",
+      order_date: document.getElementById("ordDate").value || "",
+      requester: document.getElementById("ordRequester").value || "",
+      lab_name: document.getElementById("ordLabName").value || "",
+      contract_ref: document.getElementById("ordContract").value || "",
+      assigned_to: document.getElementById("ordAssignedTo").value || "",
+      date_assigned: document.getElementById("ordDateAssigned").value || "",
+      date_delivery: document.getElementById("ordDateDelivery").value || "",
+      notes: document.getElementById("ordNotes").value || "",
+      items: state.orderItemsDraft,
+    };
+    const res = await api(`/api/projects/${state.projectId}/lab-orders`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    state.activeOrderId = res.id;
+    if (state.bundle?.project) state.bundle.project.lab_orders = res.lab_orders;
+    renderOrderPanel();
+    if (!silent) toast(`Orden ${payload.order_number} guardada.`, "success");
+    return res.id;
+  }
+
+  async function exportCurrentOrder(fmt) {
+    const oid = await saveCurrentOrder(true);
+    if (!oid) return;
+    window.location.href = `/api/projects/${state.projectId}/lab-orders/${oid}/export/${fmt}`;
+  }
+
+  // ---- EDITOR DE SONDEOS ----
 
   function addStratumRow(row = { depth_from_m: 0, depth_to_m: 1, uscs: "CL", description: "" }) {
     const tr = document.createElement("tr");
@@ -352,7 +618,7 @@
     document.getElementById("agsLivePreview").value = await res.text();
   }
 
-  async function downloadExport(fmt) {
+  async function downloadExport(fmt, singleBh = false) {
     if (!state.projectId) return;
     if (fmt === "dwg") {
       try {
@@ -369,8 +635,26 @@
     }
     const cn = encodeURIComponent(document.getElementById("cnMethodSelect").value || "liao_whitman");
     const vex = encodeURIComponent(document.getElementById("secVExag").value || "2");
-    const extra = fmt === "svg_column" && state.activeBhId ? `&borehole_id=${state.activeBhId}` : "";
-    window.location.href = `/api/projects/${state.projectId}/export/${fmt}?cn_method=${cn}&v_exag=${vex}${extra}`;
+    const tpl = encodeURIComponent(state.reportConfig?.template_style || "gint_tabloid");
+    const bhParam = (singleBh || fmt === "svg_column") && state.activeBhId ? `&borehole_id=${state.activeBhId}` : "";
+    window.location.href = `/api/projects/${state.projectId}/export/${fmt}?cn_method=${cn}&v_exag=${vex}&template=${tpl}${bhParam}`;
+  }
+
+  function _wireImageUploader(inputId, cfgKey) {
+    const inp = document.getElementById(inputId);
+    if (!inp) return;
+    inp.onchange = (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = async () => {
+        state.reportConfig[cfgKey] = reader.result;
+        populateReportConfigForm();
+        await saveReportConfig(true);
+        toast("Imagen cargada en la plantilla.", "success");
+      };
+      reader.readAsDataURL(f);
+    };
   }
 
   function wireEvents() {
@@ -378,7 +662,6 @@
       btn.onclick = () => switchTab(btn.dataset.tab);
     });
 
-    // Menú superior clásico
     document.querySelectorAll(".menu-trigger").forEach((trg) => {
       trg.onclick = (e) => {
         e.stopPropagation();
@@ -434,7 +717,8 @@
     document.getElementById("btnSecExportLsp").onclick = () => downloadExport("lsp");
     document.getElementById("btnSecExportDwg").onclick = () => downloadExport("dwg");
     document.getElementById("btnTopPdfLogs").onclick = () => downloadExport("pdf_logs");
-    document.getElementById("btnGoBridge").onclick = () => switchTab("tab-bridge");
+    const btnGoOrders = document.getElementById("btnGoOrders");
+    if (btnGoOrders) btnGoOrders.onclick = () => switchTab("tab-orders");
     document.getElementById("btnFitMap").onclick = () => {
       const pts = (state.bundle?.project?.boreholes || []).filter((b) => b.lat != null && b.lon != null).map((b) => [b.lat, b.lon]);
       window.LogsMap.fitBounds(pts);
@@ -450,6 +734,7 @@
         responsible: document.getElementById("projResponsible").value,
         company_name: document.getElementById("projCompany").value,
         contour_dxf_text: state.bundle.project.contour_dxf_text || "",
+        report_config: state.reportConfig,
       };
       state.bundle = await api(`/api/projects/${state.projectId}`, {
         method: "PUT",
@@ -460,6 +745,81 @@
       toast("Campaña actualizada y coordenadas reproyectadas.", "success");
     };
 
+    // Plantillas, Logos y Firmas
+    document.querySelectorAll("#templateCards .tpl-card").forEach((card) => {
+      card.onclick = () => {
+        document.querySelectorAll("#templateCards .tpl-card").forEach((c) => c.classList.remove("active"));
+        card.classList.add("active");
+        state.reportConfig.template_style = card.dataset.tpl;
+      };
+    });
+    document.getElementById("btnSaveReportConfig").onclick = () => saveReportConfig(false);
+    document.getElementById("btnExportTplPdf").onclick = async () => { await saveReportConfig(true); downloadExport("pdf_logs"); };
+    document.getElementById("btnExportTplXlsx").onclick = async () => { await saveReportConfig(true); downloadExport("xlsx"); };
+    document.getElementById("btnExportActiveBhPdf").onclick = async () => { await saveReportConfig(true); downloadExport("pdf_logs", true); };
+    document.getElementById("btnExportActiveBhXlsx").onclick = async () => { await saveReportConfig(true); downloadExport("xlsx", true); };
+
+    _wireImageUploader("upLogoCompany", "logo_company_b64");
+    _wireImageUploader("upLogoClient", "logo_client_b64");
+    _wireImageUploader("upSigOperator", "sig_operator_b64");
+    _wireImageUploader("upSigReviewer", "sig_reviewer_b64");
+    _wireImageUploader("upSigApprover", "sig_approver_b64");
+    document.querySelectorAll("[data-clear-img]").forEach((btn) => {
+      btn.onclick = async () => {
+        state.reportConfig[btn.dataset.clearImg] = "";
+        populateReportConfigForm();
+        await saveReportConfig(true);
+      };
+    });
+
+    // Órdenes de Ensayo
+    document.getElementById("orderSelect").onchange = (e) => {
+      state.activeOrderId = e.target.value ? Number(e.target.value) : null;
+      renderOrderPanel();
+    };
+    document.getElementById("ordType").onchange = () => renderOrderMatrixTable();
+    document.getElementById("btnNewOrder").onclick = () => {
+      state.activeOrderId = null;
+      const n = (state.bundle?.project?.lab_orders?.length || 0) + 1;
+      document.getElementById("ordNumber").value = `OE-2026-${String(n).padStart(3, "0")}`;
+      state.orderItemsDraft = [];
+      renderOrderMatrixTable();
+      toast("Nueva orden lista para diligenciar o auto-llenar desde sondeos.");
+    };
+    document.getElementById("btnAutoFillOrder").onclick = async () => {
+      if (!state.projectId) return;
+      const otype = document.getElementById("ordType").value || "suelos";
+      const res = await api(`/api/projects/${state.projectId}/lab-orders/auto-fill?order_type=${encodeURIComponent(otype)}`, { method: "POST" });
+      state.orderItemsDraft = res.items || [];
+      renderOrderMatrixTable();
+      toast(`${state.orderItemsDraft.length} muestras cargadas desde los sondeos del proyecto.`, "success");
+    };
+    document.getElementById("btnAddOrderRow").onclick = () => {
+      state.orderItemsDraft.push({
+        borehole: state.bundle?.project?.boreholes?.[0]?.name || "P-01",
+        sample_code: `M-${String(state.orderItemsDraft.length + 1).padStart(2, "0")}`,
+        sample_type: "SS",
+        depth_from_m: 1.5,
+        depth_to_m: 2.0,
+        uscs: "CL",
+        tests: { w_nat: true, gran_lav: true, atterberg: true },
+      });
+      renderOrderMatrixTable();
+    };
+    document.getElementById("btnSaveOrder").onclick = () => saveCurrentOrder(false);
+    document.getElementById("btnDeleteOrder").onclick = async () => {
+      if (!state.projectId || !state.activeOrderId) return;
+      const res = await api(`/api/projects/${state.projectId}/lab-orders/${state.activeOrderId}`, { method: "DELETE" });
+      state.bundle.project.lab_orders = res.lab_orders;
+      state.activeOrderId = res.lab_orders[0]?.id || null;
+      renderOrderPanel();
+      toast("Orden eliminada.");
+    };
+    document.getElementById("btnExportOrderPdf").onclick = () => exportCurrentOrder("pdf");
+    document.getElementById("btnExportOrderXlsx").onclick = () => exportCurrentOrder("xlsx");
+    document.getElementById("btnExportOrderGeorder").onclick = () => exportCurrentOrder("georder");
+
+    // Sondeos
     const createBlankBorehole = async () => {
       if (!state.projectId) return;
       const nextNum = (state.bundle?.project?.boreholes?.length || 0) + 1;

@@ -7,7 +7,7 @@
 **Exploración geotécnica del subsuelo, registros de perforación SPT/RQD, columnas litológicas 1D y secciones geológicas 2D con puente CAD.**  
 *Parte del ecosistema abierto [**Benchline**](https://benchlinelabs.github.io/).*
 
-[![Version](https://img.shields.io/badge/versión-1.2.0-0072B2.svg)](pyproject.toml)
+[![Version](https://img.shields.io/badge/versión-1.3.0-0072B2.svg)](pyproject.toml)
 [![Python](https://img.shields.io/badge/python-3.10%2B-3776ab.svg)](pyproject.toml)
 [![Platform](https://img.shields.io/badge/plataformas-Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-0078d6.svg)](pyproject.toml)
 [![Standards](https://img.shields.io/badge/normativa-ASTM%20%C2%B7%20NSR--10%20%C2%B7%20AGS%204.1-0f766e.svg)](#capacidades-técnicas-y-normativa)
@@ -27,19 +27,19 @@
 
 ### Opción A — Instalador Clásico de Windows (`Setup.exe`)
 
-1. Descarga **`Logs-Setup-1.2.0.exe`** desde la sección [Releases](https://github.com/benchlinelabs/Logs/releases).
+1. Descarga **`Logs-Setup-1.3.0.exe`** desde la sección [Releases](https://github.com/benchlinelabs/Logs/releases).
 2. Ejecuta el asistente de instalación: instala por usuario en `%LOCALAPPDATA%\Programs\Logs`, crea accesos directos e incluye desinstalador estándar de Windows.
 3. Las campañas y bases de datos se guardan en `%LOCALAPPDATA%\Benchline\Logs\logs.db`, separadas de los binarios ejecutables para preservar los proyectos entre actualizaciones.
 
 ### Opción B — Paquete Portable Windows (`.zip`)
 
-1. Descarga y descomprime **`Logs-1.2.0-Windows-Portable.zip`**.
+1. Descarga y descomprime **`Logs-1.3.0-Windows-Portable.zip`**.
 2. Ejecuta **`Logs.exe`**. La base de datos se crea en `./data/logs.db` junto al ejecutable.
 
 ### Opción C — macOS / Linux / Paquete Python (`pip`)
 
-- **macOS**: descarga `Logs-1.2.0-macOS.dmg` o `Logs-1.2.0-macOS.zip` desde [Releases](https://github.com/benchlinelabs/Logs/releases) (`~/Library/Application Support/Benchline/Logs`).
-- **Linux**: descarga `Logs-1.2.0-Linux-x64.tar.gz` (`~/.local/share/benchline-logs`).
+- **macOS**: descarga `Logs-1.3.0-macOS.dmg` o `Logs-1.3.0-macOS.zip` desde [Releases](https://github.com/benchlinelabs/Logs/releases) (`~/Library/Application Support/Benchline/Logs`).
+- **Linux**: descarga `Logs-1.3.0-Linux-x64.tar.gz` (`~/.local/share/benchline-logs`).
 - **Python (`pip install`)**:
 
 ```bash
@@ -57,6 +57,7 @@ logs-app
 | **Auditoría de Campo** | Captura tabular local de perforaciones rotatorias y SPT, detección en tiempo real de profundidades invertidas, solapes estratigráficos, vacíos entre tramos e inconsistencias **`RQD > TCR`**. | Campaña auditada con resumen estadístico por sondeo. |
 | **Motor SPT y Roca (ASTM / NSR-10)** | Cálculo automático de golpeos $N_{\text{campo}}$ (**ASTM D1586**) con detección de rechazo **`R`**, integración de esfuerzos totales y efectivos por estrato ($\sigma_v, \sigma'_v$), factores de corrección ($C_E, C_B, C_S, C_R, C_N$) para **$N_{60}$** y **$(N_1)_{60}$**, índices de recuperación **TCR / RQD (ASTM D6032)**, estimación preliminar de parámetros geotécnicos ($\phi', c_u, E_s$) y perfil sísmico **NSR-10 Tabla A.2.4-1**. | Tablas de parámetros calculados y gráficas $N_{60}/(N_1)_{60}$ vs. profundidad. |
 | **Columnas 1D y Secciones 2D** | Columnas litológicas vectoriales a escala con patrón USCS/roca, nivel freático, curvas de golpeo y RQD; lectura de elevaciones $Z$ desde curvas de nivel **`.dxf`** (`LWPOLYLINE`, `POLYLINE`, `LINE`), corte automático de terreno y correlación estratigráfica multipozo con relación `1H:nV`. | Columnas SVG/PDF y perfiles estratigráficos 2D editables. |
+| **Plantillas de Registro y Órdenes de Ensayo** | Tres plantillas seleccionables para **PDF y Excel (`.xlsx`)**: **gINT Tabloide Suelo/Roca (`17"×11"`)**, **Registro de Perforación Campo Vertical** y **Perfil de Apique `INV E-101-22`**, con logos duales (consultor/cliente), operador, geólogo, firmas embebidas, fotos de cajas portatestigos y módulo de **Órdenes de Ensayo** (`PDF`, `Excel` con conteos `COUNTIF` y puente `.georder.json` hacia GeoLab). | Registros corporativos de perforación y órdenes de laboratorio listos para firma. |
 | **Puente CAD, Documentación e Intercambio** | Exportación **AutoCAD DXF `AC1009`**, rutina **AutoLISP (`.lsp`)**, detección local de conversión `.DWG`, informes **PDF multipágina** (registros litológicos, anexo fotográfico y plano + sección apaisado), **Excel (`.xlsx`)** con fórmulas activas, **AGS 4.1** y archivo estructurado **`.glogs`**. | Planos editables para AutoCAD/Civil 3D y memorias técnicas. |
 
 ---
@@ -126,8 +127,8 @@ python build_installer.py
 ```
 
 Genera en `dist/`:
-- `dist/Logs/Logs.exe` y `dist/Logs-1.2.0-Windows-Portable.zip`
-- `dist/Logs-Setup-1.2.0.exe`
+- `dist/Logs/Logs.exe` y `dist/Logs-1.3.0-Windows-Portable.zip`
+- `dist/Logs-Setup-1.3.0.exe`
 
 Para compilar únicamente la distribución portable `.zip`:
 

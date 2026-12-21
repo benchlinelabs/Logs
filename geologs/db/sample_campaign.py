@@ -87,6 +87,59 @@ def bogota_sample_campaign() -> dict[str, Any]:
         "responsible": "Ing. Geotecnista MP 25202-0001",
         "company_name": "Benchline Geotecnia & Exploración",
         "contour_dxf_text": build_bogota_contour_dxf(),
+        "report_config": {
+            "template_style": "gint_tabloid",
+            "project_code": "INF-BOG-2026-014",
+            "contract_ref": "CTO-2026-084",
+            "revision": "Rev. 1",
+            "company_subtitle": "Exploración del Subsuelo y Geotecnia Vial",
+            "company_contact": "Bogotá D.C., Colombia",
+            "operator_name": "C. Ramírez (Cuadrilla Alfa)",
+            "inspector_name": "Ing. L. Mendoza",
+            "geologist_name": "Geól. M. Torres",
+            "digitizer_name": "Téc. A. Pardo",
+            "reviewer_name": "Ing. P. Perilla, MSc.",
+            "approver_name": "Dir. Geotecnia MP 25202-0001",
+            "rig_equipment": "Longyear 38 / Martillo Automático SPT",
+            "hammer_weight_kg": 63.5,
+            "drop_height_m": 0.76,
+            "casing_type": "HW / NW",
+            "diameter_system": "HQ / NQ / SPT",
+            "orientation": "Vertical (-90°)",
+            "gps_instrument": "GNSS RTK Doble Frecuencia",
+            "date_start": "2026-10-14",
+            "date_end": "2026-10-19",
+            "water_level_am": "2.40 m",
+            "water_level_pm": "2.45 m",
+            "abscissa": "K0+120 – K0+480",
+            "department": "Bogotá D.C.",
+            "municipality": "Engativá / Suba",
+            "meters_per_page": 10.0,
+        },
+        "lab_orders": [
+            {
+                "order_number": "OE-2026-001",
+                "order_type": "suelos",
+                "order_date": "2026-10-20",
+                "requester": "Ing. L. Mendoza",
+                "lab_name": "Laboratorio Central de Geotecnia ISO/IEC 17025",
+                "assigned_to": "Coord. Laboratorio Suelos",
+                "date_assigned": "2026-10-20",
+                "date_delivery": "2026-10-28",
+                "contract_ref": "CTO-2026-084",
+                "notes": (
+                    "1. Verificar integridad y rotulado de muestras antes de ensayar.\n"
+                    "2. Priorizar muestras inalteradas Shelby (SH-01) para consolidación 1D y compresión inconfinada.\n"
+                    "3. Reportar resultados conforme a normativa INVIAS 2022 y ASTM vigente."
+                ),
+                "items": [
+                    {"borehole": "P-01", "sample_code": "M-02", "sample_type": "SS", "depth_from_m": 3.0, "depth_to_m": 3.45, "uscs": "CH", "description": "Arcilla lacustre blanda", "tests": {"w_nat": True, "gran_lav": True, "atterberg": True, "gs": True}},
+                    {"borehole": "P-01", "sample_code": "SH-01", "sample_type": "SH", "depth_from_m": 5.0, "depth_to_m": 5.60, "uscs": "CH", "description": "Arcilla gris plástica inalterada", "tests": {"w_nat": True, "peso_unit": True, "qu": True, "consolidacion": True, "triaxial": True}},
+                    {"borehole": "P-02", "sample_code": "M-02", "sample_type": "SS", "depth_from_m": 3.0, "depth_to_m": 3.45, "uscs": "CH", "description": "Arcilla marrón media", "tests": {"w_nat": True, "gran_lav": True, "atterberg": True}},
+                    {"borehole": "P-03", "sample_code": "M-03", "sample_type": "SS", "depth_from_m": 6.0, "depth_to_m": 6.45, "uscs": "GC", "description": "Grava arcillosa coluvial", "tests": {"w_nat": True, "gran_lav": True, "atterberg": True, "corte_dir": True}},
+                ],
+            }
+        ],
         "boreholes": [
             {
                 "name": "P-01",

@@ -7,6 +7,41 @@ from typing import Any
 from pydantic import BaseModel, Field
 
 
+class ReportConfigPayload(BaseModel):
+    template_style: str = "gint_tabloid"
+    project_code: str = "GEO-2026-001"
+    contract_ref: str = ""
+    revision: str = "Rev. 0"
+    company_subtitle: str = "Estudios y Diseños Geotécnicos"
+    company_contact: str = "Bogotá D.C., Colombia"
+    logo_company_b64: str = ""
+    logo_client_b64: str = ""
+    operator_name: str = ""
+    inspector_name: str = ""
+    geologist_name: str = ""
+    digitizer_name: str = ""
+    reviewer_name: str = ""
+    approver_name: str = ""
+    sig_operator_b64: str = ""
+    sig_reviewer_b64: str = ""
+    sig_approver_b64: str = ""
+    rig_equipment: str = "Perforadora Rotatoria / Percusión SPT"
+    hammer_weight_kg: float = 63.5
+    drop_height_m: float = 0.76
+    casing_type: str = "HW / NW"
+    diameter_system: str = "HQ / NQ / SPT"
+    orientation: str = "Vertical (-90°)"
+    gps_instrument: str = "GNSS RTK / Estación Total"
+    date_start: str = ""
+    date_end: str = ""
+    water_level_am: str = ""
+    water_level_pm: str = ""
+    abscissa: str = ""
+    department: str = "Cundinamarca"
+    municipality: str = "Bogotá D.C."
+    meters_per_page: float = 10.0
+
+
 class ProjectMetaUpdate(BaseModel):
     name: str = "Estudio Geotécnico"
     client: str = ""
@@ -16,6 +51,7 @@ class ProjectMetaUpdate(BaseModel):
     company_name: str = "Benchline Geotecnia & Exploración"
     company_logo_b64: str = ""
     contour_dxf_text: str = ""
+    report_config: dict[str, Any] | None = None
 
 
 class BoreholePayload(BaseModel):
@@ -51,5 +87,36 @@ class SectionRequest(BaseModel):
     cn_method: str = "liao_whitman"
 
 
+class LabOrderItem(BaseModel):
+    borehole: str = "P-01"
+    sample_code: str = "M-01"
+    sample_type: str = "SS"  # B, SS, SH, L, BL, N
+    depth_from_m: float = 0.0
+    depth_to_m: float = 1.5
+    uscs: str = ""
+    description: str = ""
+    tests: dict[str, bool] = Field(default_factory=dict)
+
+
+class LabOrderPayload(BaseModel):
+    id: int | None = None
+    order_number: str = "OE-2026-001"
+    order_type: str = "suelos"  # suelos | pavimentos
+    order_date: str = ""
+    requester: str = ""
+    lab_name: str = "Laboratorio de Suelos, Pavimentos y Geotecnia"
+    assigned_to: str = ""
+    date_assigned: str = ""
+    date_delivery: str = ""
+    contract_ref: str = ""
+    notes: str = (
+        "1. Verificar integridad y rotulado de muestras antes de ensayar.\n"
+        "2. Reportar anomalías o insuficiencia de masa al ingeniero geotecnista.\n"
+        "3. Aplicar normas INVIAS 2022 y ASTM vigentes en cada procedimiento."
+    )
+    items: list[LabOrderItem] = Field(default_factory=list)
+
+
 class ProjectCreatePayload(ProjectMetaUpdate):
     boreholes: list[BoreholePayload] = Field(default_factory=list)
+    lab_orders: list[LabOrderPayload] = Field(default_factory=list)

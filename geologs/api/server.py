@@ -1,4 +1,4 @@
-"""Servidor FastAPI principal de Logs (gestión de sondeos, cálculos SPT, secciones CAD y exportaciones)."""
+"""Servidor FastAPI principal de Logs (sondeos, SPT, secciones CAD, plantillas gINT/Campo/Apique y órdenes de ensayo)."""
 
 from __future__ import annotations
 
@@ -6,12 +6,19 @@ import json
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, File, HTTPException, Query, Response, UploadFile
+from fastapi import FastAPI, File, HTTPException, Response, UploadFile
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from geologs import __version__
-from geologs.api.schemas import BoreholePayload, ProjectCreatePayload, ProjectMetaUpdate, SectionRequest
+from geologs.api.schemas import (
+    BoreholePayload,
+    LabOrderPayload,
+    ProjectCreatePayload,
+    ProjectMetaUpdate,
+    ReportConfigPayload,
+    SectionRequest,
+)
 from geologs.config import DEFAULT_DB_PATH, STATIC_DIR
 from geologs.core.geodesy import PROJECTIONS
 from geologs.core.lithology import LITHOLOGY_CATALOG
@@ -20,7 +27,15 @@ from geologs.db.database import LogsDatabase
 from geologs.db.sample_campaign import bogota_sample_campaign
 from geologs.engine.sections import build_cross_section
 from geologs.engine.spt_nsr10 import analyze_borehole
+from geologs.exports.export_borehole_xlsx import export_borehole_template_xlsx
 from geologs.exports.export_gis import export_geojson, export_kml
+from geologs.exports.export_lab_order import (
+    LAB_TEST_CATALOG,
+    build_default_order_items_from_project,
+    export_lab_order_georder_json,
+    export_lab_order_pdf,
+    export_lab_order_xlsx,
+)
 from geologs.exports.export_pdf import (
     export_borehole_log_pdf,
     export_photo_log_pdf,
@@ -89,6 +104,8 @@ def create_app(db_path: Path | None = None) -> FastAPI:
             "projections": list(PROJECTIONS.values()),
             "lithologies": list(LITHOLOGY_CATALOG.values()),
             "cad_converter": detect_dwg_converters(probe_exec=False),
+            "log_templates": ["gint_tabloid", "campo_vertical", "apique_inv101"],
+            "lab_order_catalog": LAB_TEST_CATALOG,
         }
 
     @app.get("/api/cad/status")
@@ -114,8 +131,6 @@ def create_app(db_path: Path | None = None) -> FastAPI:
         }
         an = analyze_borehole(ref_bh, cn_method="liao_whitman")
         row0 = (an.get("tests") or [{}])[0]
-        # Overburden at z=10.5m, NF=2.0m: 2*18 + 4*19 + 4.5*20 = 202.0 kPa; u = 8.5*9.81 = 83.385 kPa -> sigma'_v = 118.62 kPa
-        # N = 9+9 = 18; CE=CB=CS=1.0; CR(12m)=1.00 -> N60 = 18.0; CN = sqrt(100/118.62) = 0.918 -> (N1)60 = 16.5
         sig_eff = float(row0.get("sigma_eff_kpa") or 0.0)
         n60 = float(row0.get("n60") or 0.0)
         n1_60 = float(row0.get("n1_60") or 0.0)
@@ -150,6 +165,20 @@ def create_app(db_path: Path | None = None) -> FastAPI:
             raise HTTPException(status_code=404, detail="Campaña no encontrada.")
         db.update_project_meta(project_id, payload.model_dump())
         return _build_project_bundle(db, project_id)
+
+    @app.get("/api/projects/{project_id}/report-config")
+    def get_report_config(project_id: int):
+        proj = db.get_project(project_id)
+        if not proj:
+            raise HTTPException(status_code=404, detail="Campaña no encontrada.")
+        return {"report_config": proj["report_config"]}
+
+    @app.put("/api/projects/{project_id}/report-config")
+    def save_report_config(project_id: int, payload: ReportConfigPayload):
+        if not db.get_project(project_id):
+            raise HTTPException(status_code=404, detail="Campaña no encontrada.")
+        cfg = db.update_report_config(project_id, payload.model_dump())
+        return {"report_config": cfg}
 
     @app.post("/api/projects/{project_id}/boreholes")
     def save_borehole(project_id: int, payload: BoreholePayload, cn_method: str = "liao_whitman"):
@@ -195,8 +224,64 @@ def create_app(db_path: Path | None = None) -> FastAPI:
             raise HTTPException(status_code=400, detail="No se detectaron curvas de nivel con elevación Z (código 38/30) en el DXF.")
         proj_meta = {k: proj.get(k, "") for k in ("name", "client", "location", "crs", "responsible", "company_name", "company_logo_b64")}
         proj_meta["contour_dxf_text"] = raw
+        proj_meta["report_config"] = proj.get("report_config")
         db.update_project_meta(project_id, proj_meta)
         return _build_project_bundle(db, project_id)
+
+    # --- ÓRDENES DE ENSAYO DE LABORATORIO ---
+
+    @app.get("/api/lab-orders/catalog")
+    def get_lab_order_catalog():
+        return {"catalog": LAB_TEST_CATALOG}
+
+    @app.get("/api/projects/{project_id}/lab-orders")
+    def list_lab_orders(project_id: int):
+        if not db.get_project(project_id):
+            raise HTTPException(status_code=404, detail="Campaña no encontrada.")
+        return {"lab_orders": db.list_lab_orders(project_id), "catalog": LAB_TEST_CATALOG}
+
+    @app.post("/api/projects/{project_id}/lab-orders")
+    def save_lab_order(project_id: int, payload: LabOrderPayload):
+        if not db.get_project(project_id):
+            raise HTTPException(status_code=404, detail="Campaña no encontrada.")
+        oid = db.upsert_lab_order(project_id, payload.model_dump())
+        return {"id": oid, "order": db.get_lab_order(project_id, oid), "lab_orders": db.list_lab_orders(project_id)}
+
+    @app.post("/api/projects/{project_id}/lab-orders/auto-fill")
+    def autofill_lab_order(project_id: int, order_type: str = "suelos"):
+        proj = db.get_project(project_id)
+        if not proj:
+            raise HTTPException(status_code=404, detail="Campaña no encontrada.")
+        items = build_default_order_items_from_project(proj, order_type=order_type)
+        return {"items": items}
+
+    @app.delete("/api/projects/{project_id}/lab-orders/{order_id}")
+    def delete_lab_order(project_id: int, order_id: int):
+        ok = db.delete_lab_order(project_id, order_id)
+        if not ok:
+            raise HTTPException(status_code=404, detail="Orden de ensayo no encontrada.")
+        return {"lab_orders": db.list_lab_orders(project_id)}
+
+    @app.get("/api/projects/{project_id}/lab-orders/{order_id}/export/{fmt}")
+    def export_lab_order(project_id: int, order_id: int, fmt: str):
+        proj = db.get_project(project_id)
+        if not proj:
+            raise HTTPException(status_code=404, detail="Campaña no encontrada.")
+        order = db.get_lab_order(project_id, order_id)
+        if not order:
+            raise HTTPException(status_code=404, detail="Orden de ensayo no encontrada.")
+        fmt_l = fmt.lower().strip()
+        num_safe = "".join(c if c.isalnum() or c in ("-", "_") else "_" for c in (order.get("order_number") or "OE"))
+        if fmt_l == "pdf":
+            data = export_lab_order_pdf(proj, order)
+            return Response(data, media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="Orden_Ensayos_{num_safe}.pdf"'})
+        if fmt_l == "xlsx":
+            data = export_lab_order_xlsx(proj, order)
+            return Response(data, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", headers={"Content-Disposition": f'attachment; filename="Orden_Ensayos_{num_safe}.xlsx"'})
+        if fmt_l == "georder":
+            data = export_lab_order_georder_json(proj, order)
+            return Response(data, media_type="application/json", headers={"Content-Disposition": f'attachment; filename="Orden_Ensayos_{num_safe}.georder.json"'})
+        raise HTTPException(status_code=400, detail=f"Formato de orden no soportado: {fmt}")
 
     @app.post("/api/import/excel")
     async def api_import_excel(file: UploadFile = File(...)):
@@ -232,16 +317,21 @@ def create_app(db_path: Path | None = None) -> FastAPI:
         borehole_id: int | None = None,
         cn_method: str = "liao_whitman",
         v_exag: float = 2.0,
+        template: str | None = None,
     ):
         bundle = _build_project_bundle(db, project_id, cn_method=cn_method)
         proj = bundle["project"]
         analyses = bundle["analyses"]
         sec = bundle["section"]
         fmt_l = fmt.lower().strip()
+        tpl = template or (proj.get("report_config") or {}).get("template_style") or "gint_tabloid"
 
         if fmt_l == "pdf_logs":
-            data = export_borehole_log_pdf(proj, analyses)
-            return Response(data, media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="Registros_Perforacion_{project_id}.pdf"'})
+            data = export_borehole_log_pdf(proj, analyses, template=tpl, borehole_id=borehole_id)
+            return Response(data, media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="Registros_{tpl}_{project_id}.pdf"'})
+        if fmt_l == "xlsx_logs":
+            data = export_borehole_template_xlsx(proj, analyses, template=tpl, borehole_id=borehole_id)
+            return Response(data, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", headers={"Content-Disposition": f'attachment; filename="Registros_{tpl}_{project_id}.xlsx"'})
         if fmt_l == "pdf_photos":
             data = export_photo_log_pdf(proj)
             return Response(data, media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="Registro_Fotografico_{project_id}.pdf"'})
@@ -262,8 +352,11 @@ def create_app(db_path: Path | None = None) -> FastAPI:
                 raise HTTPException(status_code=422, detail=str(exc)) from exc
             return Response(dwg_bytes, media_type="application/acad", headers={"Content-Disposition": f'attachment; filename="Campana_Sondeos_{project_id}.dwg"'})
         if fmt_l == "xlsx":
+            data = export_borehole_template_xlsx(proj, analyses, template=tpl, borehole_id=borehole_id)
+            return Response(data, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", headers={"Content-Disposition": f'attachment; filename="Campana_Sondeos_{tpl}_{project_id}.xlsx"'})
+        if fmt_l == "xlsx_raw":
             data = export_campaign_xlsx(proj, analyses)
-            return Response(data, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", headers={"Content-Disposition": f'attachment; filename="Campana_Sondeos_{project_id}.xlsx"'})
+            return Response(data, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", headers={"Content-Disposition": f'attachment; filename="Campana_Analitica_{project_id}.xlsx"'})
         if fmt_l == "ags":
             txt = export_ags4(proj)
             return Response(txt.encode("utf-8"), media_type="text/plain; charset=utf-8", headers={"Content-Disposition": f'attachment; filename="Campana_Sondeos_{project_id}.ags"'})
