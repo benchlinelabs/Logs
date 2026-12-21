@@ -299,7 +299,7 @@
       <div class="kpi-card"><div class="kpi-label">Sondeo Evaluado</div><div class="kpi-val">${an.borehole_name}</div><div class="kpi-sub">Eficiencia Em=${an.hammer_efficiency_pct}% · Método ${an.cn_method}</div></div>
       <div class="kpi-card"><div class="kpi-label">N60 Promedio / Máximo</div><div class="kpi-val">${an.n60_mean ?? "-"} / ${an.n60_max ?? "-"}</div><div class="kpi-sub">Golpes corregidos por energía</div></div>
       <div class="kpi-card"><div class="kpi-label">RQD Promedio (ASTM D6032)</div><div class="kpi-val">${an.rqd_mean != null ? an.rqd_mean + "%" : "N/A"}</div><div class="kpi-sub">Nivel freático: ${an.water_table_m != null ? an.water_table_m + " m" : "No detectado"}</div></div>
-      <div class="kpi-card"><div class="kpi-label">Perfil Sísmico NSR-10 A.2.4</div><div class="kpi-val">${an.nsr10_profile}</div><div class="kpi-sub">N_ponderado = ${an.nsr10_n_bar ?? "-"} golpes/pie</div></div>
+      <div class="kpi-card"><div class="kpi-label">Perfil Sísmico NSR-10 A.2.4</div><div class="kpi-val">${an.nsr10_profile}</div><div class="kpi-sub">N_bar=${an.nsr10_n_bar ?? "-"} · q_adm mín=${an.q_adm_shallow_kpa ?? "-"} kPa · Lic.: ${an.liquefaction_summary || "Baja"}</div></div>
     `;
 
     const tbody = document.querySelector("#engineAuditTable tbody");
@@ -320,6 +320,8 @@
       <td class="num">${t.phi_est_deg ?? "-"}</td>
       <td class="num">${t.cu_est_kpa ?? "-"}</td>
       <td class="num">${t.es_est_mpa ?? "-"}</td>
+      <td class="num"><strong>${t.q_adm_kpa ?? "-"}</strong></td>
+      <td>${t.liq_risk || "No licuable"}</td>
     </tr>`).join("");
 
     window.LogsCharts.renderAnalysisCharts(an);

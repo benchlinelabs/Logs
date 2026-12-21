@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Logs — Exploración Geotécnica, SPT/RQD y Secciones CAD</title>
-  <link rel="icon" type="image/svg+xml" href="/static/assets/logs_mark.svg" />
+  <link rel="icon" type="image/x-icon" href="/static/assets/logs_app.ico" />
   <link rel="stylesheet" href="/static/vendor/leaflet.css" />
   <link rel="stylesheet" href="/static/css/styles.css" />
   <script src="/static/vendor/leaflet.js"></script>
@@ -54,8 +54,11 @@
           <button type="button" class="menu-trigger">Ayuda</button>
           <div class="menu-dropdown">
             <button type="button" data-action="open-help" data-topic="workflow">Manual Rápido e Interactivo SPT <span class="menu-kbd">F1</span></button>
-            <button type="button" data-action="open-help" data-topic="spt">Correcciones ASTM D1586 / NSR-10</button>
+            <button type="button" data-action="open-help" data-topic="spt">Simulador 3D SPT &amp; ASTM D1586</button>
+            <button type="button" data-action="open-help" data-topic="apique">Simulador 3D Apique (INV E-101)</button>
+            <button type="button" data-action="open-help" data-topic="rqd3d">Simulador 3D Rotatoria TCR/RQD</button>
             <button type="button" data-action="open-help" data-topic="cad">Secciones 2D y Capas DXF</button>
+            <button type="button" data-action="open-help" data-topic="qa">Verificación ASTM / Benchmarks QA</button>
           </div>
         </div>
       </div>
@@ -69,7 +72,7 @@
         <div class="brand-block">
           <img src="/static/assets/logs_mark.svg" alt="Logs" class="brand-mark" />
           <span class="brand-title">Logs</span>
-          <span class="ver-badge">v1.1.0</span>
+          <span class="ver-badge">v1.2.0</span>
         </div>
         <div class="tb-sep"></div>
         <button type="button" class="btn" id="btnNewBorehole">+ Nuevo Sondeo</button>
@@ -282,7 +285,7 @@
                 <th>Prof (m)</th><th>USCS</th><th>N1/N2/N3</th><th>N campo</th>
                 <th>σv (kPa)</th><th>u (kPa)</th><th>σ'v (kPa)</th>
                 <th>CE</th><th>CR</th><th>CN</th><th>N60</th><th>(N1)60</th>
-                <th>RQD %</th><th>φ' est (°)</th><th>Cu est (kPa)</th><th>Es (MPa)</th>
+                <th>RQD %</th><th>φ' est (°)</th><th>Cu est (kPa)</th><th>Es (MPa)</th><th>q<sub>adm</sub> (kPa)</th><th>Licuación H.7</th>
               </tr>
             </thead>
             <tbody></tbody>

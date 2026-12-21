@@ -81,3 +81,5 @@ def test_full_logs_api_workflow(tmp_path):
     idx = _ep(app, "/", "GET")()
     html = idx.path.read_text(encoding="utf-8")
     assert "desktopMenubar" in html and "helpModal" in html and "logsMap" in html
+    qa = _ep(app, "/api/benchmarks/verify", "GET")()
+    assert qa["all_passed"] is True, f"Logs QA benchmark failed: {qa}"

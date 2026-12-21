@@ -114,6 +114,59 @@ window.LogsHelp = (() => {
         <p>La exportación e importación <strong>AGS 4.1</strong> genera los grupos normalizados <code>PROJ</code>, <code>LOCA</code>, <code>GEOL</code>, <code>ISPT</code>, <code>CORE</code>, <code>SAMP</code> y <code>WSTG</code>.</p>
       `,
     },
+    {
+      id: "apique",
+      code: "INV",
+      title: "Simulador 3D Apique (INV E-101)",
+      body: `
+        <h4>Exploración manual a cielo abierto (INV E-101 / ASTM D420)</h4>
+        <p>Excava por niveles de 0.5 m para exponer horizontes, activar entibado de seguridad desde 1.5 m, controlar nivel freático y tallar bloques inalterados cúbicos.</p>
+        <div class="spt-sim-box" style="display:grid;grid-template-columns:230px 1fr;gap:14px;align-items:center;">
+          <svg id="logsApqSvg" viewBox="0 0 230 205" width="230" height="205" style="background:var(--bg-subtle);border:1px solid var(--border);border-radius:6px;"></svg>
+          <div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+              <button type="button" class="btn btn-primary btn-xs" id="btnLogsApqDig">Excavar +0.5 m</button>
+              <button type="button" class="btn btn-xs" id="btnLogsApqBlock">Tallar Bloque</button>
+              <button type="button" class="btn btn-xs" id="btnLogsApqWater">Nivel Freático</button>
+              <button type="button" class="btn btn-xs" id="btnLogsApqReset">Reiniciar</button>
+            </div>
+            <p class="mono" id="logsApqStats" style="font-size:12px;margin:0 0 6px;">Profundidad: 0.0 / 2.5 m · Entibado: No req. · Bloques: 0</p>
+            <p id="logsApqMsg" style="font-size:12px;color:var(--text-muted);margin:0;">Pulsa "Excavar +0.5 m" para avanzar la excavación y muestrear en pared.</p>
+          </div>
+        </div>
+      `,
+    },
+    {
+      id: "rqd3d",
+      code: "RQD",
+      title: "Simulador 3D Rotatoria TCR/RQD",
+      body: `
+        <h4>Perforación rotatoria con broca diamantada (ASTM D2113 / D6032)</h4>
+        <p>El <strong>TCR</strong> mide el porcentaje total recuperado en la corrida de 1.50 m y el <strong>RQD</strong> contabiliza únicamente fragmentos de roca sana ≥ 10 cm.</p>
+        <div class="spt-sim-box" style="display:grid;grid-template-columns:230px 1fr;gap:14px;align-items:center;">
+          <svg id="logsRqdSvg" viewBox="0 0 230 205" width="230" height="205" style="background:var(--bg-subtle);border:1px solid var(--border);border-radius:6px;"></svg>
+          <div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+              <button type="button" class="btn btn-primary btn-xs" id="btnLogsRqdRun">Correr 1.5 m</button>
+              <button type="button" class="btn btn-xs" id="btnLogsRqdFrac">Roca Fracturada</button>
+              <button type="button" class="btn btn-xs" id="btnLogsRqdSound">Roca Sana</button>
+            </div>
+            <p class="mono" id="logsRqdStats" style="font-size:12px;margin:0 0 6px;">Corrida: 150 cm · TCR: — · RQD: —</p>
+            <p id="logsRqdMsg" style="font-size:12px;color:var(--text-muted);margin:0;">Ejecuta una corrida para observar la extracción de testigos en caja portatestigos.</p>
+          </div>
+        </div>
+      `,
+    },
+    {
+      id: "qa",
+      code: "QA",
+      title: "Verificación ASTM D1586 / NSR-10",
+      body: `
+        <h4>Control de calidad y verificación numérica reproducible</h4>
+        <p>Cada compilación de <strong>Logs</strong> valida en vivo los factores de energía ASTM D1586, esfuerzos efectivos hidrostáticos y correcciones de sobrecarga Liao &amp; Whitman.</p>
+        <div id="qaBenchTableLogs"><p>Consultando <code>/api/benchmarks/verify</code>...</p></div>
+      `,
+    },
   ];
 
   let simState = { stage: 1, n1: 0, n2: 0, n3: 0 };
@@ -235,6 +288,92 @@ window.LogsHelp = (() => {
         updateSimUi(0);
       };
       updateSimUi(0);
+    } else if (topic.id === "apique") {
+      let apq = { depth: 0, water: false, blocks: 0 };
+      const drawApq = () => {
+        const svg = document.getElementById("logsApqSvg");
+        if (!svg) return;
+        svg.innerHTML = "";
+        const cam = { ox: 115, oy: 112, s: 17.5 };
+        const p1 = { top: "#7c9a4d", left: "#cbb18a", right: "#a98c63" };
+        const p2 = { top: "#c9a87c", left: "#b68e66", right: "#8f6948" };
+        const p3 = { top: "#b08968", left: "#9c7250", right: "#7c573c" };
+        isoPrism(svg, cam, -2.6, -2.6, -3.6, 2.6, 0.2, -2.4, p3);
+        isoPrism(svg, cam, -2.6, -2.6, -2.4, 2.6, 0.2, -1.2, p2);
+        isoPrism(svg, cam, -2.6, -2.6, -1.2, 2.6, 0.2, 0.0, p1);
+        const pitZ = -Math.min(2.5, apq.depth) * 1.35;
+        if (apq.depth > 0) {
+          isoPrism(svg, cam, -1.1, -1.1, pitZ, 1.1, 1.1, 0.02, { top: "#334155", left: "#1e293b", right: "#0f172a" });
+          if (apq.depth >= 1.5) {
+            for (let z = -0.4; z > pitZ + 0.1; z -= 0.7) {
+              isoPrism(svg, cam, -1.12, -1.12, z - 0.14, 1.12, -0.95, z, { top: "#b45309", left: "#92400e", right: "#78350f" });
+            }
+          }
+          if (apq.water && apq.depth >= 1.5) {
+            isoPrism(svg, cam, -1.05, -1.05, pitZ, 1.05, 1.05, pitZ + 0.55, { top: "#38bdf8", left: "#0284c7", right: "#0369a1" });
+          }
+        }
+        if (apq.blocks > 0) {
+          isoPrism(svg, cam, 1.5, -1.4, 0.0, 2.25, -0.65, 0.72, { top: "#fef3c7", left: "#d97706", right: "#b45309" });
+        }
+        const sh = apq.depth >= 1.5 ? "Activo (≥1.5 m)" : "No req.";
+        document.getElementById("logsApqStats").textContent = `Profundidad: ${apq.depth.toFixed(1)} / 2.5 m · Entibado: ${sh} · Bloques: ${apq.blocks}`;
+        document.getElementById("logsApqMsg").textContent = apq.depth === 0 ? "Superficie natural lista para excavación." : `Horizonte expuesto a ${apq.depth.toFixed(1)} m${apq.water && apq.depth >= 1.5 ? " con infiltración freática." : "."}`;
+      };
+      document.getElementById("btnLogsApqDig").onclick = () => { apq.depth = Math.min(2.5, Number((apq.depth + 0.5).toFixed(1))); drawApq(); };
+      document.getElementById("btnLogsApqBlock").onclick = () => { if (apq.depth >= 0.5) { apq.blocks++; drawApq(); } };
+      document.getElementById("btnLogsApqWater").onclick = () => { apq.water = !apq.water; drawApq(); };
+      document.getElementById("btnLogsApqReset").onclick = () => { apq = { depth: 0, water: false, blocks: 0 }; drawApq(); };
+      drawApq();
+    } else if (topic.id === "rqd3d") {
+      let mode = "sound";
+      let ran = false;
+      const drawRqd = () => {
+        const svg = document.getElementById("logsRqdSvg");
+        if (!svg) return;
+        svg.innerHTML = "";
+        const cam = { ox: 112, oy: 118, s: 17.5 };
+        isoPrism(svg, cam, -2.5, -2.5, -3.2, 2.5, 0.4, -1.5, { top: "#64748b", left: "#475569", right: "#334155" });
+        isoPrism(svg, cam, -2.5, -2.5, -1.5, 2.5, 0.4, 0.0, { top: "#94a3b8", left: "#64748b", right: "#475569" });
+        const barrelZ = ran ? -2.8 : -0.4;
+        isoCyl(svg, cam, 0.0, -0.4, barrelZ, barrelZ + 2.4, 0.34, "#0f766e", "#2dd4bf");
+        isoCyl(svg, cam, 0.0, -0.4, barrelZ + 2.4, 3.0, 0.16, "#334155", "#94a3b8");
+        const pieces = mode === "sound" ? [38, 34, 29, 25, 14] : [18, 7, 6, 14, 5, 8, 12, 6, 9];
+        const tcr = Math.min(100, Math.round((pieces.reduce((a, b) => a + b, 0) / 150) * 100));
+        const rqd = Math.min(100, Math.round((pieces.filter((p) => p >= 10).reduce((a, b) => a + b, 0) / 150) * 100));
+        if (ran) {
+          let cur = -2.2;
+          pieces.slice(0, 6).forEach((p) => {
+            const len = (p / 150) * 3.8;
+            isoPrism(svg, cam, cur, 1.0, 0.05, cur + len - 0.06, 1.55, 0.52, p >= 10 ? { top: "#2dd4bf", left: "#0f766e", right: "#115e59" } : { top: "#f59e0b", left: "#d97706", right: "#b45309" });
+            cur += len;
+          });
+        }
+        const cls = rqd >= 90 ? "Excelente" : rqd >= 75 ? "Buena" : rqd >= 50 ? "Regular" : rqd >= 25 ? "Mala" : "Muy Mala";
+        document.getElementById("logsRqdStats").textContent = ran ? `Corrida: 150 cm · TCR: ${tcr}% · RQD: ${rqd}% (${cls})` : "Corrida: 150 cm · Listo para perforar";
+        document.getElementById("logsRqdMsg").textContent = ran ? `Fragmentos ≥10 cm en verde-teal; <10 cm en ámbar (Deere: ${cls}).` : "Selecciona tipo de macizo y pulsa Correr 1.5 m.";
+      };
+      document.getElementById("btnLogsRqdRun").onclick = () => { ran = true; drawRqd(); };
+      document.getElementById("btnLogsRqdFrac").onclick = () => { mode = "fractured"; ran = true; drawRqd(); };
+      document.getElementById("btnLogsRqdSound").onclick = () => { mode = "sound"; ran = true; drawRqd(); };
+      drawRqd();
+    } else if (topic.id === "qa") {
+      const box = document.getElementById("qaBenchTableLogs");
+      if (box) {
+        fetch("/api/benchmarks/verify")
+          .then((r) => r.json())
+          .then((d) => {
+            const rows = (d.checks || [])
+              .map(
+                (c) => `<tr><td>${c.case}</td><td><b>${c.computed}</b></td><td>${c.expected}</td><td>${c.pass ? "PASS" : "FAIL"}</td></tr>`
+              )
+              .join("");
+            box.innerHTML = `<p><b>Estado global:</b> ${d.all_passed ? "Verificado (ASTM D1586 / NSR-10)" : "Revisar"} · <b>Ref:</b> ${d.reference || ""}</p><table class="help-table"><thead><tr><th>Caso</th><th>Calculado</th><th>Referencia</th><th>Estado</th></tr></thead><tbody>${rows}</tbody></table>`;
+          })
+          .catch(() => {
+            box.innerHTML = "<p>No se pudo consultar /api/benchmarks/verify.</p>";
+          });
+      }
     }
   }
 

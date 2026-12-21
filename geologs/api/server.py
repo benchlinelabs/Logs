@@ -95,6 +95,37 @@ def create_app(db_path: Path | None = None) -> FastAPI:
     def cad_status():
         return detect_dwg_converters(force_refresh=True)
 
+    @app.get("/api/benchmarks/verify")
+    def verify_benchmarks():
+        ref_bh = {
+            "id": 99,
+            "name": "QA-SPT-ASTM-D1586",
+            "water_levels": [{"depth_m": 2.0}],
+            "hammer_efficiency_pct": 60.0,
+            "diameter_mm": 100.0,
+            "sampler_has_liner": True,
+            "strata": [
+                {"depth_from_m": 0.0, "depth_to_m": 6.0, "uscs": "CL", "gamma_nat": 18.0, "gamma_sat": 19.0},
+                {"depth_from_m": 6.0, "depth_to_m": 15.0, "uscs": "SM", "gamma_nat": 19.0, "gamma_sat": 20.0},
+            ],
+            "spt_tests": [
+                {"depth_m": 10.5, "n1": 5, "n2": 9, "n3": 9, "tcr_pct": 92.0, "rqd_pct": 0.0},
+            ],
+        }
+        an = analyze_borehole(ref_bh, cn_method="liao_whitman")
+        row0 = (an.get("tests") or [{}])[0]
+        # Overburden at z=10.5m, NF=2.0m: 2*18 + 4*19 + 4.5*20 = 202.0 kPa; u = 8.5*9.81 = 83.385 kPa -> sigma'_v = 118.62 kPa
+        # N = 9+9 = 18; CE=CB=CS=1.0; CR(12m)=1.00 -> N60 = 18.0; CN = sqrt(100/118.62) = 0.918 -> (N1)60 = 16.5
+        sig_eff = float(row0.get("sigma_eff_kpa") or 0.0)
+        n60 = float(row0.get("n60") or 0.0)
+        n1_60 = float(row0.get("n1_60") or 0.0)
+        rows = [
+            {"id": "ASTM-D1586-SigV", "case": "Esfuerzo efectivo σ'v a 10.5 m (NF = 2.0 m)", "ref": "118.62 kPa", "calc": f"{sig_eff} kPa", "pass": abs(sig_eff - 118.62) <= 0.5},
+            {"id": "ASTM-D1586-N60", "case": "N60 con N=18 (CE=CB=CR=CS=1.0)", "ref": "18.0", "calc": f"{n60}", "pass": abs(n60 - 18.0) <= 0.2},
+            {"id": "Liao-Whitman-N160", "case": "(N1)60 Liao & Whitman (CN = √(100/σ'v))", "ref": "16.5", "calc": f"{n1_60}", "pass": abs(n1_60 - 16.5) <= 0.4},
+        ]
+        return {"benchmarks": rows, "all_passed": all(r["pass"] for r in rows)}
+
     @app.get("/api/projects")
     def list_projects():
         return {"projects": db.list_projects()}

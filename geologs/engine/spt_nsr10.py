@@ -185,13 +185,27 @@ def analyze_borehole(
         phi_deg = None
         cu_kpa = None
         es_mpa = None
+        q_adm_kpa = None
+        liq_risk = "No licuable"
         if n1_60 is not None and n60 is not None:
             if soil_type in {"sand", "gravel"}:
                 phi_deg = round(min(45.0, 20.0 + math.sqrt(20.0 * max(n1_60, 0.0))), 1)
                 es_mpa = round(0.75 * (n60 + 15.0), 1)
+                # Bowles / Meyerhof preliminar zapata B=2.0 m, s=25 mm (kPa)
+                q_adm_kpa = round(min(650.0, max(35.0, 12.0 * n60 * 1.15)), 1)
+                if zw is not None and z >= zw and z <= 15.0 and soil_type == "sand":
+                    if n1_60 < 15.0:
+                        liq_risk = "Alta (H.7)"
+                    elif n1_60 < 25.0:
+                        liq_risk = "Moderada"
+                    else:
+                        liq_risk = "Baja"
             elif soil_type in {"clay", "silt", "cohesive_mix"}:
                 cu_kpa = round(min(250.0, 6.0 * n60), 1)
                 es_mpa = round(max(1.5, 0.35 * n60), 1)
+                q_adm_kpa = round(min(420.0, max(25.0, (5.14 * cu_kpa) / 3.0)), 1)
+            elif soil_type == "rock":
+                q_adm_kpa = round(min(1500.0, 450.0 + 6.0 * float(t.get("rqd_pct") or 50.0)), 1)
 
         rqd = t.get("rqd_pct")
         tcr = t.get("tcr_pct")
@@ -241,6 +255,8 @@ def analyze_borehole(
                 "phi_est_deg": phi_deg,
                 "cu_est_kpa": cu_kpa,
                 "es_est_mpa": es_mpa,
+                "q_adm_kpa": q_adm_kpa,
+                "liq_risk": liq_risk,
                 "sample_code": t.get("sample_code") or "",
             }
         )
@@ -273,6 +289,12 @@ def analyze_borehole(
                 nsr10_profile = "E"
                 nsr10_detail = f"Suelo blando (N_ponderado = {n_bar} < 15 golpes/pie, Tabla A.2.4-1)."
 
+    q_vals = [float(r["q_adm_kpa"]) for r in tests_out if r.get("q_adm_kpa") is not None and 1.0 <= float(r["depth_m"]) <= 6.0]
+    if not q_vals:
+        q_vals = [float(r["q_adm_kpa"]) for r in tests_out if r.get("q_adm_kpa") is not None]
+    liq_high = any("Alta" in str(r.get("liq_risk", "")) for r in tests_out)
+    liq_mod = any("Moderada" in str(r.get("liq_risk", "")) for r in tests_out)
+
     return {
         "borehole_id": bh.get("id"),
         "borehole_name": bh.get("name"),
@@ -283,6 +305,8 @@ def analyze_borehole(
         "n60_mean": round(sum(n60_all) / len(n60_all), 1) if n60_all else None,
         "n60_max": round(max(n60_all), 1) if n60_all else None,
         "rqd_mean": round(sum(rqd_all) / len(rqd_all), 1) if rqd_all else None,
+        "q_adm_shallow_kpa": round(min(q_vals), 1) if q_vals else None,
+        "liquefaction_summary": "Alta (evaluar H.7)" if liq_high else ("Moderada" if liq_mod else "Baja / No licuable"),
         "nsr10_n_bar": n_bar,
         "nsr10_profile": nsr10_profile,
         "nsr10_detail": nsr10_detail,
