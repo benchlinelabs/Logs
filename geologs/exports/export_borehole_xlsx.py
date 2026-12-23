@@ -12,6 +12,7 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
 from geologs.core.lithology import resolve_lithology
+from geologs.engine.insitu import analyze_insitu_tests
 from geologs.exports.export_lab_order import decode_data_uri_image
 from geologs.exports.export_pdf import _render_borehole_mpl_png
 from geologs.io.excel_io import export_campaign_xlsx
@@ -63,6 +64,7 @@ def _build_borehole_sheet(
 
     title_map = {
         "gint_tabloid": "REGISTRO DE PERFORACIÓN GEOTÉCNICA (PLANTILLA gINT SUELO / ROCA)",
+        "gint_piezo": "REGISTRO DE PERFORACIÓN E INSTALACIÓN DE PIEZÓMETRO / POZO (gINT)",
         "campo_vertical": "REGISTRO DE PERFORACIÓN DE CAMPO (CONSULTORÍA INVIAS / SPT)",
         "apique_inv101": "INVESTIGACIÓN DEL SUBSUELO — PERFIL DE APIQUE / CALICATA (INV E-101-22)",
     }
@@ -245,6 +247,88 @@ def _build_borehole_sheet(
         ws.row_dimensions[r].height = 18
         r += 1
 
+    # Sección 2B: Ensayos In-Situ Complementarios (si existen)
+    insitu_rows = an.get("insitu_tests") or analyze_insitu_tests(bh.get("insitu_tests"))
+    if insitu_rows:
+        r += 1
+        ws.merge_cells(f"A{r}:N{r}")
+        ws[f"A{r}"] = "2B. ENSAYOS IN-SITU COMPLEMENTARIOS (CPTu / VELETA / DCP / PERMEABILIDAD / PMT / Is50)"
+        ws[f"A{r}"].fill = PatternFill("solid", fgColor="0D4F43")
+        ws[f"A{r}"].font = Font(color="FFFFFF", bold=True, size=9.2)
+        ws.row_dimensions[r].height = 18
+        r += 1
+        i_hdrs = [
+            ("A", "B", "Prof (m)"), ("C", "D", "Método"), ("E", "F", "Norma"),
+            ("G", "I", "Lectura Campo"), ("J", "L", "Parámetro Derivado"), ("M", "N", "Clasificación"),
+        ]
+        for c1, c2, lbl in i_hdrs:
+            ws.merge_cells(f"{c1}{r}:{c2}{r}")
+            ws[f"{c1}{r}"] = lbl
+            ws[f"{c1}{r}"].font = Font(bold=True, size=8.5)
+            ws[f"{c1}{r}"].fill = sub_fill
+            ws[f"{c1}{r}"].alignment = Alignment(horizontal="center", vertical="center")
+        for cc in range(1, 15):
+            ws.cell(row=r, column=cc).border = bdr
+        r += 1
+        for isr in insitu_rows:
+            for c1, c2, val in [
+                ("A", "B", float(isr["depth_m"])),
+                ("C", "D", isr["method_label"]),
+                ("E", "F", isr["standard"]),
+                ("G", "I", isr["primary_reading"]),
+                ("J", "L", isr["derived_summary"]),
+                ("M", "N", isr["classification"]),
+            ]:
+                ws.merge_cells(f"{c1}{r}:{c2}{r}")
+                ws[f"{c1}{r}"] = val
+                ws[f"{c1}{r}"].font = Font(size=8.6)
+                ws[f"{c1}{r}"].alignment = Alignment(horizontal="center" if c1 in ("A", "C", "E") else "left", vertical="center")
+            ws[f"A{r}"].number_format = "0.00"
+            for cc in range(1, 15):
+                ws.cell(row=r, column=cc).border = bdr
+            ws.row_dimensions[r].height = 17
+            r += 1
+
+    # Sección 2C: Construcción de Pozo / Piezómetro (si existe)
+    well_ivs = bh.get("well_construction") or []
+    if well_ivs:
+        r += 1
+        ws.merge_cells(f"A{r}:N{r}")
+        ws[f"A{r}"] = "2C. CONSTRUCCIÓN DE POZO / INSTALACIÓN DE PIEZÓMETRO"
+        ws[f"A{r}"].fill = hdr_fill
+        ws[f"A{r}"].font = Font(color="FFFFFF", bold=True, size=9.2)
+        ws.row_dimensions[r].height = 18
+        r += 1
+        w_hdrs = [
+            ("A", "B", "Desde (m)"), ("C", "D", "Hasta (m)"), ("E", "G", "Tubería / Filtro"),
+            ("H", "J", "Relleno Anular / Sello"), ("K", "L", "Diám. (mm)"), ("M", "N", "Observación"),
+        ]
+        for c1, c2, lbl in w_hdrs:
+            ws.merge_cells(f"{c1}{r}:{c2}{r}")
+            ws[f"{c1}{r}"] = lbl
+            ws[f"{c1}{r}"].font = Font(bold=True, size=8.5)
+            ws[f"{c1}{r}"].fill = sub_fill
+            ws[f"{c1}{r}"].alignment = Alignment(horizontal="center", vertical="center")
+        for cc in range(1, 15):
+            ws.cell(row=r, column=cc).border = bdr
+        r += 1
+        for iv in well_ivs:
+            for c1, c2, val in [
+                ("A", "B", float(iv.get("depth_from_m", 0))),
+                ("C", "D", float(iv.get("depth_to_m", 0))),
+                ("E", "G", iv.get("pipe_type", "")),
+                ("H", "J", iv.get("backfill_type", "")),
+                ("K", "L", iv.get("diameter_mm", 50.8)),
+                ("M", "N", iv.get("note", "")),
+            ]:
+                ws.merge_cells(f"{c1}{r}:{c2}{r}")
+                ws[f"{c1}{r}"] = val
+                ws[f"{c1}{r}"].font = Font(size=8.6)
+            for cc in range(1, 15):
+                ws.cell(row=r, column=cc).border = bdr
+            ws.row_dimensions[r].height = 17
+            r += 1
+
     # Sección 3: Gráfico compuesto SPT/RQD + Fotografías de Caja
     r += 1
     chart_anchor_row = r
@@ -293,8 +377,8 @@ def _build_borehole_sheet(
     for ci, wv in col_widths.items():
         ws.column_dimensions[get_column_letter(ci)].width = wv
 
-    ws.page_setup.orientation = ws.ORIENTATION_LANDSCAPE if template == "gint_tabloid" else ws.ORIENTATION_PORTRAIT
-    ws.page_setup.paperSize = ws.PAPERSIZE_TABLOID if template == "gint_tabloid" else ws.PAPERSIZE_LETTER
+    ws.page_setup.orientation = ws.ORIENTATION_LANDSCAPE if template in ("gint_tabloid", "gint_piezo") else ws.ORIENTATION_PORTRAIT
+    ws.page_setup.paperSize = ws.PAPERSIZE_TABLOID if template in ("gint_tabloid", "gint_piezo") else ws.PAPERSIZE_LETTER
     ws.sheet_properties.pageSetUpPr.fitToPage = True
     ws.page_setup.fitToWidth = 1
     ws.page_setup.fitToHeight = 0

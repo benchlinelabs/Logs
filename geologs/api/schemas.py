@@ -40,6 +40,10 @@ class ReportConfigPayload(BaseModel):
     department: str = "Cundinamarca"
     municipality: str = "Bogotá D.C."
     meters_per_page: float = 10.0
+    show_elevation_col: bool = True
+    show_photos_col: bool = True
+    show_well_col: bool = True
+    show_insitu_table: bool = True
 
 
 class ProjectMetaUpdate(BaseModel):
@@ -75,6 +79,8 @@ class BoreholePayload(BaseModel):
     spt_tests: list[dict[str, Any]] = Field(default_factory=list)
     samples: list[dict[str, Any]] = Field(default_factory=list)
     photos: list[dict[str, Any]] = Field(default_factory=list)
+    insitu_tests: list[dict[str, Any]] = Field(default_factory=list)
+    well_construction: list[dict[str, Any]] = Field(default_factory=list)
 
 
 class SectionRequest(BaseModel):

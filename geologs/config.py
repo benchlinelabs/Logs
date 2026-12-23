@@ -29,6 +29,9 @@ def _resolve_root() -> Path:
 
 
 def _resolve_writable_dir() -> Path:
+    env_dir = os.environ.get("GEOLOGS_DATA_DIR")
+    if env_dir and _is_writable_dir(Path(env_dir)):
+        return Path(env_dir)
     if getattr(sys, "frozen", False):
         exe_dir = Path(sys.executable).resolve().parent
         is_mac_bundle = sys.platform == "darwin" and exe_dir.parts[-2:] == ("Contents", "MacOS")

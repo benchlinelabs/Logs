@@ -182,6 +182,20 @@ def bogota_sample_campaign() -> dict[str, Any]:
                     {"title": "Muestra CH (3.0–3.45 m)", "depth_m": 3.0, "data_uri": _make_sample_photo_b64("M-02 (3.0 m)", "Arcilla lacustre CH", (148, 128, 108))},
                     {"title": "Caja núcleo N-01 (17.5–20.0 m)", "depth_m": 18.5, "data_uri": _make_sample_photo_b64("N-01 (18.5 m)", "Arenisca fracturada RQD 68%", (188, 152, 108))},
                 ],
+                "insitu_tests": [
+                    {"depth_m": 3.5, "method": "veleta", "value1": 28.0, "value2": 9.5, "value3": 0.85, "notes": "Veleta FVT en arcilla blanda Sabana"},
+                    {"depth_m": 5.5, "method": "veleta", "value1": 34.0, "value2": 11.0, "value3": 0.85, "notes": "Veleta FVT bajo nivel freático"},
+                    {"depth_m": 10.5, "method": "cptu", "value1": 2.45, "value2": 62.0, "value3": 145.0, "notes": "Piezocono en limo arcilloso"},
+                    {"depth_m": 14.5, "method": "permeabilidad", "value1": 3.2e-4, "value2": 80.0, "value3": 0.0, "notes": "Ensayo Lefranc cabeza variable en arena limosa"},
+                    {"depth_m": 18.8, "method": "carga_puntual", "value1": 2.4, "value2": 22.0, "value3": 47.6, "notes": "Carga puntual axial en núcleo NQ arenisca"},
+                ],
+                "well_construction": [
+                    {"depth_from_m": 0.0, "depth_to_m": 1.5, "pipe_type": "blank_pvc", "backfill_type": "cement_grout", "diameter_mm": 50.8, "note": "Sello sanitario en cemento + brocal metálico"},
+                    {"depth_from_m": 1.5, "depth_to_m": 2.5, "pipe_type": "blank_pvc", "backfill_type": "bentonite_seal", "diameter_mm": 50.8, "note": "Sello superior de pellets de bentonita"},
+                    {"depth_from_m": 2.5, "depth_to_m": 9.0, "pipe_type": "blank_pvc", "backfill_type": "cement_grout", "diameter_mm": 50.8, "note": "Tubería ciega PVC 2\" Schedule 40"},
+                    {"depth_from_m": 9.0, "depth_to_m": 10.0, "pipe_type": "blank_pvc", "backfill_type": "bentonite_seal", "diameter_mm": 50.8, "note": "Sello hidráulico sobre filtro"},
+                    {"depth_from_m": 10.0, "depth_to_m": 12.0, "pipe_type": "screen_slotted", "backfill_type": "silica_sand", "diameter_mm": 50.8, "note": "Filtro ranurado 0.5 mm + arena sílice #20/40 (Piezómetro Casagrande)"},
+                ],
             },
             {
                 "name": "P-02",
@@ -221,6 +235,12 @@ def bogota_sample_campaign() -> dict[str, Any]:
                 "photos": [
                     {"title": "Núcleo N-02 Arenisca RQD 85%", "depth_m": 20.5, "data_uri": _make_sample_photo_b64("N-02 (20.5 m)", "Arenisca competente", (196, 160, 118))},
                 ],
+                "insitu_tests": [
+                    {"depth_m": 4.0, "method": "veleta", "value1": 42.0, "value2": 16.0, "value3": 0.88, "notes": "Arcilla marrón media"},
+                    {"depth_m": 18.0, "method": "permeabilidad", "value1": 3.8, "value2": 300.0, "value3": 1.0, "notes": "Prueba Lugeon en arenisca estratificada"},
+                    {"depth_m": 20.8, "method": "carga_puntual", "value1": 3.1, "value2": 22.0, "value3": 47.6, "notes": "Arenisca competente Guadalupe"},
+                ],
+                "well_construction": [],
             },
             {
                 "name": "P-03",
@@ -258,6 +278,11 @@ def bogota_sample_campaign() -> dict[str, Any]:
                 "photos": [
                     {"title": "Grava coluvial GC (6.0 m)", "depth_m": 6.0, "data_uri": _make_sample_photo_b64("M-03 (6.0 m)", "Grava arcillosa GC", (164, 174, 186))},
                 ],
+                "insitu_tests": [
+                    {"depth_m": 1.2, "method": "dcp", "value1": 18.5, "value2": 5.4, "value3": 30.0, "notes": "Cono dinámico en subrasante arcillosa"},
+                    {"depth_m": 16.0, "method": "carga_puntual", "value1": 3.6, "value2": 22.0, "value3": 47.6, "notes": "Arenisca cuarzosa sana"},
+                ],
+                "well_construction": [],
             },
             {
                 "name": "P-04",
@@ -294,6 +319,11 @@ def bogota_sample_campaign() -> dict[str, Any]:
                 "photos": [
                     {"title": "Núcleo N-01 Lutita (9.5 m)", "depth_m": 9.5, "data_uri": _make_sample_photo_b64("N-01 (9.5 m)", "Arcillolita laminada RQD 64%", (124, 132, 145))},
                 ],
+                "insitu_tests": [
+                    {"depth_m": 3.2, "method": "presiometro", "value1": 14.8, "value2": 1180.0, "value3": 75.0, "notes": "Presiómetro en arcilla firme de estribo"},
+                    {"depth_m": 14.2, "method": "carga_puntual", "value1": 4.2, "value2": 22.0, "value3": 47.6, "notes": "Arenisca dura de apoyo"},
+                ],
+                "well_construction": [],
             },
         ],
     }

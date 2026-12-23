@@ -1,6 +1,28 @@
 (() => {
   const LITH_CODES = ["FILL", "CL", "CH", "ML", "MH", "SC", "SM", "SP", "GC", "GP", "PT", "SHALE", "SANDSTONE", "LIMESTONE", "IGNEOUS"];
   const SAMPLE_TYPES = ["SS", "SH", "B", "L", "BL", "N"];
+  const INSITU_METHODS = [
+    ["cptu", "Piezocono CPTu (ASTM D5778)"],
+    ["veleta", "Veleta FVT (INV E-170-22)"],
+    ["dcp", "Cono Dinámico DCP (INV E-172-22)"],
+    ["permeabilidad", "Permeabilidad Lefranc / Lugeon"],
+    ["presiometro", "Presiómetro PMT (ASTM D4719)"],
+    ["carga_puntual", "Carga Puntual Is(50) (ASTM D5731)"],
+  ];
+  const PIPE_TYPES = [
+    ["blank_pvc", "Tubería ciega PVC"],
+    ["screen_slotted", "Filtro ranurado PVC"],
+    ["piezo_tip", "Punta piezómetro Casagrande"],
+    ["steel_casing", "Revestimiento acero"],
+    ["none", "Sin tubería"],
+  ];
+  const BACKFILL_TYPES = [
+    ["cement_grout", "Lechada de cemento"],
+    ["bentonite_seal", "Sello de bentonita"],
+    ["silica_sand", "Empaque arena sílice"],
+    ["gravel_pack", "Empaque de grava"],
+    ["native_backfill", "Material propio"],
+  ];
 
   const state = {
     projectId: null,
@@ -13,6 +35,8 @@
     orderCatalog: {},
     activeOrderId: null,
     orderItemsDraft: [],
+    previewPage: 1,
+    previewPages: 1,
   };
 
   function toast(msg, kind = "info") {
@@ -47,7 +71,19 @@
     }
     if (tabId === "tab-bridge") refreshAgsPreview();
     if (tabId === "tab-orders") renderOrderPanel();
-    if (tabId === "tab-exports") populateReportConfigForm();
+    if (tabId === "tab-exports") {
+      populateReportConfigForm();
+      refreshTemplatePreview();
+    }
+  }
+
+  function switchSubtab(barId, attrName, targetId) {
+    const bar = document.getElementById(barId);
+    if (!bar) return;
+    bar.querySelectorAll(".subtab-btn").forEach((b) => b.classList.toggle("active", b.dataset[attrName] === targetId));
+    const container = bar.parentElement;
+    if (!container) return;
+    container.querySelectorAll(":scope > .subtab-pane").forEach((p) => p.classList.toggle("active", p.id === targetId));
   }
 
   async function loadProject(projectId) {
@@ -163,11 +199,14 @@
     const opts = bhs.map((b) => `<option value="${b.id}">${b.name} (${b.depth_total_m} m)</option>`).join("");
     const selEd = document.getElementById("editorBoreholeSelect");
     const selEn = document.getElementById("engineBoreholeSelect");
+    const selPr = document.getElementById("previewBoreholeSelect");
     selEd.innerHTML = opts;
     selEn.innerHTML = opts;
+    if (selPr) selPr.innerHTML = opts;
     if (state.activeBhId) {
       selEd.value = String(state.activeBhId);
       selEn.value = String(state.activeBhId);
+      if (selPr) selPr.value = String(state.activeBhId);
     }
   }
 
@@ -215,6 +254,11 @@
     const am = c.water_level_am || "";
     const pm = c.water_level_pm || "";
     setVal("rcWaterAmPm", am || pm ? `${am} / ${pm}` : "");
+    const setChk = (id, v) => { const el = document.getElementById(id); if (el) el.checked = v !== false; };
+    setChk("rcShowElev", c.show_elevation_col);
+    setChk("rcShowPhotos", c.show_photos_col);
+    setChk("rcShowWell", c.show_well_col);
+    setChk("rcShowInsitu", c.show_insitu_table);
 
     _renderImgPreview("prevLogoCompany", c.logo_company_b64, "Sin logo cargado");
     _renderImgPreview("prevLogoClient", c.logo_client_b64, "Opcional");
@@ -251,7 +295,46 @@
       municipality: document.getElementById("rcMuni")?.value || "",
       water_level_am: (waterRaw[0] || "").trim(),
       water_level_pm: (waterRaw[1] || "").trim(),
+      show_elevation_col: document.getElementById("rcShowElev")?.checked ?? true,
+      show_photos_col: document.getElementById("rcShowPhotos")?.checked ?? true,
+      show_well_col: document.getElementById("rcShowWell")?.checked ?? true,
+      show_insitu_table: document.getElementById("rcShowInsitu")?.checked ?? true,
     };
+  }
+
+  async function refreshTemplatePreview() {
+    if (!state.projectId) return;
+    const bhSel = document.getElementById("previewBoreholeSelect");
+    const bhId = bhSel && bhSel.value ? Number(bhSel.value) : state.activeBhId;
+    const mode = document.getElementById("previewModeSelect")?.value || "svg";
+    const tpl = state.reportConfig?.template_style || "gint_tabloid";
+    const cn = encodeURIComponent(document.getElementById("cnMethodSelect")?.value || "liao_whitman");
+    const svgHost = document.getElementById("templatePreviewSvgHost");
+    const pdfFrame = document.getElementById("templatePreviewPdfFrame");
+    const badge = document.getElementById("previewPageBadge");
+    if (!svgHost || !pdfFrame) return;
+
+    if (mode === "pdf") {
+      svgHost.style.display = "none";
+      pdfFrame.style.display = "block";
+      const bhQ = bhId ? `&borehole_id=${bhId}` : "";
+      pdfFrame.src = `/api/projects/${state.projectId}/export/pdf_logs?template=${encodeURIComponent(tpl)}${bhQ}&cn_method=${cn}&inline=1&_ts=${Date.now()}`;
+      if (badge) badge.textContent = "PDF Real";
+      return;
+    }
+
+    pdfFrame.style.display = "none";
+    svgHost.style.display = "block";
+    try {
+      const bhQ = bhId ? `&borehole_id=${bhId}` : "";
+      const res = await api(`/api/projects/${state.projectId}/preview/template-svg?template=${encodeURIComponent(tpl)}${bhQ}&page=${state.previewPage}&cn_method=${cn}`);
+      state.previewPage = res.page || 1;
+      state.previewPages = res.pages || 1;
+      svgHost.innerHTML = res.svg || "";
+      if (badge) badge.textContent = `Hoja ${state.previewPage} / ${state.previewPages}`;
+    } catch (err) {
+      svgHost.innerHTML = `<div style="padding:18px;color:var(--danger);">No se pudo generar la vista previa: ${err.message}</div>`;
+    }
   }
 
   async function saveReportConfig(silent = false) {
@@ -265,6 +348,7 @@
     state.reportConfig = res.report_config;
     if (state.bundle?.project) state.bundle.project.report_config = res.report_config;
     populateReportConfigForm();
+    refreshTemplatePreview();
     if (!silent) toast("Plantilla, logos y firmas guardados.", "success");
   }
 
@@ -453,6 +537,45 @@
     document.querySelector("#sptEditTable tbody").appendChild(tr);
   }
 
+  function addInsituRow(row = { depth_m: 3.0, method: "veleta", value1: 30, value2: 10, value3: 0.85, notes: "" }, interpreted = null) {
+    const tr = document.createElement("tr");
+    const mOpts = INSITU_METHODS.map(([k, lbl]) => `<option value="${k}" ${row.method === k ? "selected" : ""}>${lbl}</option>`).join("");
+    const badgeHtml = interpreted
+      ? `<span class="insitu-badge">${interpreted.derived_summary}</span> <span style="font-size:10.5px;color:var(--text-muted);">${interpreted.classification}</span>`
+      : `<span style="font-size:10.5px;color:var(--text-muted);">Guarda (Ctrl+S) para calcular índice</span>`;
+    tr.innerHTML = `
+      <td><input type="number" step="0.1" class="is-z" value="${row.depth_m ?? 3.0}" style="width:56px;" /></td>
+      <td><select class="is-m">${mOpts}</select></td>
+      <td><input type="number" step="any" class="is-v1" value="${row.value1 ?? ""}" style="width:64px;" /></td>
+      <td><input type="number" step="any" class="is-v2" value="${row.value2 ?? ""}" style="width:64px;" /></td>
+      <td><input type="number" step="any" class="is-v3" value="${row.value3 ?? ""}" style="width:56px;" /></td>
+      <td>
+        <div style="margin-bottom:2px;">${badgeHtml}</div>
+        <input type="text" class="is-notes" value="${(row.notes || "").replace(/"/g, "&quot;")}" placeholder="Observaciones de campo..." />
+      </td>
+      <td><button type="button" class="btn btn-xs btn-danger btn-del-row">×</button></td>
+    `;
+    tr.querySelector(".btn-del-row").onclick = () => tr.remove();
+    document.querySelector("#insituEditTable tbody").appendChild(tr);
+  }
+
+  function addWellRow(row = { depth_from_m: 0.0, depth_to_m: 2.0, pipe_type: "blank_pvc", backfill_type: "cement_grout", diameter_mm: 50.8, note: "" }) {
+    const tr = document.createElement("tr");
+    const pOpts = PIPE_TYPES.map(([k, lbl]) => `<option value="${k}" ${row.pipe_type === k ? "selected" : ""}>${lbl}</option>`).join("");
+    const bOpts = BACKFILL_TYPES.map(([k, lbl]) => `<option value="${k}" ${row.backfill_type === k ? "selected" : ""}>${lbl}</option>`).join("");
+    tr.innerHTML = `
+      <td><input type="number" step="0.1" class="wl-from" value="${row.depth_from_m ?? 0}" style="width:58px;" /></td>
+      <td><input type="number" step="0.1" class="wl-to" value="${row.depth_to_m ?? 2}" style="width:58px;" /></td>
+      <td><select class="wl-pipe">${pOpts}</select></td>
+      <td><select class="wl-bf">${bOpts}</select></td>
+      <td><input type="number" step="0.1" class="wl-diam" value="${row.diameter_mm ?? 50.8}" style="width:58px;" /></td>
+      <td><input type="text" class="wl-note" value="${(row.note || "").replace(/"/g, "&quot;")}" /></td>
+      <td><button type="button" class="btn btn-xs btn-danger btn-del-row">×</button></td>
+    `;
+    tr.querySelector(".btn-del-row").onclick = () => tr.remove();
+    document.querySelector("#wellEditTable tbody").appendChild(tr);
+  }
+
   function renderPhotoThumbs() {
     const grid = document.getElementById("bhPhotosGrid");
     grid.innerHTML = state.photosDraft.length
@@ -494,6 +617,17 @@
     (bh.strata || []).forEach(addStratumRow);
     document.querySelector("#sptEditTable tbody").innerHTML = "";
     (bh.spt_tests || []).forEach(addSptRow);
+    const isTbody = document.querySelector("#insituEditTable tbody");
+    if (isTbody) {
+      isTbody.innerHTML = "";
+      const anInsitu = (state.bundle?.analyses?.[String(bh.id)]?.insitu_tests) || [];
+      (bh.insitu_tests || []).forEach((r, idx) => addInsituRow(r, anInsitu[idx] || null));
+    }
+    const wlTbody = document.querySelector("#wellEditTable tbody");
+    if (wlTbody) {
+      wlTbody.innerHTML = "";
+      (bh.well_construction || []).forEach(addWellRow);
+    }
     state.photosDraft = [...(bh.photos || [])];
     renderPhotoThumbs();
 
@@ -524,6 +658,27 @@
         moisture_pct: w !== "" ? Number(w) : null,
       };
     });
+    const insitu_tests = Array.from(document.querySelectorAll("#insituEditTable tbody tr")).map((tr) => {
+      const v1 = tr.querySelector(".is-v1").value;
+      const v2 = tr.querySelector(".is-v2").value;
+      const v3 = tr.querySelector(".is-v3").value;
+      return {
+        depth_m: Number(tr.querySelector(".is-z").value || 0),
+        method: tr.querySelector(".is-m").value,
+        value1: v1 !== "" ? Number(v1) : null,
+        value2: v2 !== "" ? Number(v2) : null,
+        value3: v3 !== "" ? Number(v3) : null,
+        notes: tr.querySelector(".is-notes").value || "",
+      };
+    });
+    const well_construction = Array.from(document.querySelectorAll("#wellEditTable tbody tr")).map((tr) => ({
+      depth_from_m: Number(tr.querySelector(".wl-from").value || 0),
+      depth_to_m: Number(tr.querySelector(".wl-to").value || 0),
+      pipe_type: tr.querySelector(".wl-pipe").value,
+      backfill_type: tr.querySelector(".wl-bf").value,
+      diameter_mm: Number(tr.querySelector(".wl-diam").value || 50.8),
+      note: tr.querySelector(".wl-note").value || "",
+    }));
     const wlRaw = document.getElementById("bhWater").value;
     const latRaw = document.getElementById("bhLat").value;
     const lonRaw = document.getElementById("bhLon").value;
@@ -541,6 +696,8 @@
       water_levels: wlRaw !== "" ? [{ depth_m: Number(wlRaw), note: "Nivel freático registrado" }] : [],
       strata,
       spt_tests,
+      insitu_tests,
+      well_construction,
       photos: state.photosDraft,
     };
     const cn = document.getElementById("cnMethodSelect").value || "liao_whitman";
@@ -678,12 +835,29 @@
       btn.onclick = async () => {
         const act = btn.dataset.action;
         if (act === "go-tab") switchTab(btn.dataset.target);
+        else if (act === "go-editor-sub") {
+          switchTab("tab-editor");
+          switchSubtab("editorSubtabs", "edSub", btn.dataset.sub);
+        } else if (act === "open-preview") {
+          switchTab("tab-exports");
+          refreshTemplatePreview();
+        } else if (act === "open-preview-pdf") {
+          switchTab("tab-exports");
+          const mSel = document.getElementById("previewModeSelect");
+          if (mSel) mSel.value = "pdf";
+          refreshTemplatePreview();
+        } else if (act === "save-context") await saveActiveContext();
+        else if (act === "recalc-all") { await loadProject(state.projectId); toast("Campaña y análisis recalculados.", "success"); }
         else if (act === "open-help") window.LogsHelp.open(btn.dataset.topic || "workflow");
         else if (act === "toggle-theme") document.getElementById("btnThemeToggle").click();
+        else if (act === "toggle-col-theme") document.getElementById("btnToggleColTheme").click();
         else if (act === "export-dxf") downloadExport("dxf");
         else if (act === "export-lsp") downloadExport("lsp");
         else if (act === "export-dwg") downloadExport("dwg");
         else if (act === "export-pdf-logs") downloadExport("pdf_logs");
+        else if (act === "export-xlsx") downloadExport("xlsx");
+        else if (act === "export-map-pdf") downloadExport("pdf_map_section");
+        else if (act === "export-photos-pdf") downloadExport("pdf_photos");
         else if (act === "export-glogs") downloadExport("glogs");
         else if (act === "download-template") window.location.href = "/api/templates/excel";
         else if (act === "new-borehole") document.getElementById("btnNewBorehole").click();
@@ -697,6 +871,22 @@
       };
     });
 
+    async function saveActiveContext() {
+      const activeTab = document.querySelector(".tab-panel.active")?.id;
+      if (activeTab === "tab-editor") await saveCurrentBorehole();
+      else if (activeTab === "tab-orders") await saveCurrentOrder(false);
+      else if (activeTab === "tab-exports") await saveReportConfig(false);
+      else document.getElementById("btnSaveProjectMeta").click();
+    }
+
+    // Sub-tabs en Tab 2 (Editor estilo gINT) y Tab 7 (Diseño de Hoja)
+    document.querySelectorAll("#editorSubtabs .subtab-btn").forEach((b) => {
+      b.onclick = () => switchSubtab("editorSubtabs", "edSub", b.dataset.edSub);
+    });
+    document.querySelectorAll("#reportSubtabs .subtab-btn").forEach((b) => {
+      b.onclick = () => switchSubtab("reportSubtabs", "rcSub", b.dataset.rcSub);
+    });
+
     document.getElementById("btnThemeToggle").onclick = () => {
       const dark = document.documentElement.getAttribute("data-theme") === "dark";
       if (dark) document.documentElement.removeAttribute("data-theme");
@@ -707,10 +897,49 @@
 
     document.getElementById("btnTopHelp").onclick = () => window.LogsHelp.open("workflow");
     document.getElementById("btnCloseHelp").onclick = () => window.LogsHelp.close();
+    const TAB_ORDER = ["tab-gis", "tab-editor", "tab-engine", "tab-section", "tab-bridge", "tab-orders", "tab-exports"];
     document.addEventListener("keydown", (e) => {
       if (e.key === "F1") { e.preventDefault(); window.LogsHelp.open("workflow"); }
-      if (e.key === "Escape") window.LogsHelp.close();
+      else if (e.key === "Escape") {
+        window.LogsHelp.close();
+        document.querySelectorAll(".menu-item.open").forEach((m) => m.classList.remove("open"));
+      } else if (e.key === "F5") {
+        e.preventDefault();
+        const activeTab = document.querySelector(".tab-panel.active")?.id;
+        if (activeTab === "tab-section") recalcSection();
+        else if (activeTab === "tab-exports") refreshTemplatePreview();
+        else loadProject(state.projectId).then(() => toast("Cálculos recalculados.", "success"));
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        saveActiveContext();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "n") {
+        e.preventDefault();
+        document.getElementById("btnNewBorehole").click();
+      } else if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "p") {
+        e.preventDefault();
+        switchTab("tab-exports");
+        const mSel = document.getElementById("previewModeSelect");
+        if (mSel) mSel.value = "pdf";
+        refreshTemplatePreview();
+      } else if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "p") {
+        e.preventDefault();
+        downloadExport("pdf_logs");
+      } else if (e.altKey && e.key >= "1" && e.key <= "7") {
+        e.preventDefault();
+        const tid = TAB_ORDER[Number(e.key) - 1];
+        if (tid) switchTab(tid);
+      }
     });
+
+    const btnGoPreview = document.getElementById("btnGoPreview");
+    if (btnGoPreview) btnGoPreview.onclick = () => { switchTab("tab-exports"); refreshTemplatePreview(); };
+    const btnPreviewFromEditor = document.getElementById("btnPreviewFromEditor");
+    if (btnPreviewFromEditor) btnPreviewFromEditor.onclick = () => {
+      const selPr = document.getElementById("previewBoreholeSelect");
+      if (selPr && state.activeBhId) selPr.value = String(state.activeBhId);
+      switchTab("tab-exports");
+      refreshTemplatePreview();
+    };
 
     document.getElementById("btnTopDxf").onclick = () => downloadExport("dxf");
     document.getElementById("btnSecExportDxf").onclick = () => downloadExport("dxf");
@@ -745,14 +974,37 @@
       toast("Campaña actualizada y coordenadas reproyectadas.", "success");
     };
 
-    // Plantillas, Logos y Firmas
+    // Plantillas, Vista Previa gINT, Logos y Firmas
     document.querySelectorAll("#templateCards .tpl-card").forEach((card) => {
-      card.onclick = () => {
+      card.onclick = async () => {
         document.querySelectorAll("#templateCards .tpl-card").forEach((c) => c.classList.remove("active"));
         card.classList.add("active");
         state.reportConfig.template_style = card.dataset.tpl;
+        state.previewPage = 1;
+        await saveReportConfig(true);
       };
     });
+    ["rcShowElev", "rcShowPhotos", "rcShowWell", "rcShowInsitu", "rcMetersPerPage"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.onchange = async () => { state.previewPage = 1; await saveReportConfig(true); };
+    });
+    const selPrBh = document.getElementById("previewBoreholeSelect");
+    if (selPrBh) selPrBh.onchange = () => { state.previewPage = 1; refreshTemplatePreview(); };
+    const selPrMode = document.getElementById("previewModeSelect");
+    if (selPrMode) selPrMode.onchange = () => refreshTemplatePreview();
+    const btnRefPr = document.getElementById("btnRefreshPreview");
+    if (btnRefPr) btnRefPr.onclick = async () => { await saveReportConfig(true); };
+    const btnPrevP = document.getElementById("btnPrevPage");
+    if (btnPrevP) btnPrevP.onclick = () => { if (state.previewPage > 1) { state.previewPage--; refreshTemplatePreview(); } };
+    const btnNextP = document.getElementById("btnNextPage");
+    if (btnNextP) btnNextP.onclick = () => { if (state.previewPage < state.previewPages) { state.previewPage++; refreshTemplatePreview(); } };
+    const btnPrPdf = document.getElementById("btnPreviewDownloadPdf");
+    if (btnPrPdf) btnPrPdf.onclick = async () => {
+      await saveReportConfig(true);
+      const selBh = document.getElementById("previewBoreholeSelect");
+      if (selBh && selBh.value) state.activeBhId = Number(selBh.value);
+      downloadExport("pdf_logs", true);
+    };
     document.getElementById("btnSaveReportConfig").onclick = () => saveReportConfig(false);
     document.getElementById("btnExportTplPdf").onclick = async () => { await saveReportConfig(true); downloadExport("pdf_logs"); };
     document.getElementById("btnExportTplXlsx").onclick = async () => { await saveReportConfig(true); downloadExport("xlsx"); };
@@ -863,6 +1115,26 @@
 
     document.getElementById("btnAddStratum").onclick = () => addStratumRow();
     document.getElementById("btnAddSpt").onclick = () => addSptRow();
+    const btnAddIs = document.getElementById("btnAddInsitu");
+    if (btnAddIs) btnAddIs.onclick = () => addInsituRow();
+    const btnAddWl = document.getElementById("btnAddWellRow");
+    if (btnAddWl) btnAddWl.onclick = () => addWellRow();
+    const btnPrePz = document.getElementById("btnPresetPiezo");
+    if (btnPrePz) btnPrePz.onclick = () => {
+      const tb = document.querySelector("#wellEditTable tbody");
+      if (!tb) return;
+      tb.innerHTML = "";
+      const zTot = Number(document.getElementById("bhDepth")?.value || 12);
+      const zEnd = Math.min(zTot, 12.0);
+      [
+        { depth_from_m: 0.0, depth_to_m: 1.5, pipe_type: "blank_pvc", backfill_type: "cement_grout", diameter_mm: 50.8, note: "Sello sanitario en cemento + brocal" },
+        { depth_from_m: 1.5, depth_to_m: 2.5, pipe_type: "blank_pvc", backfill_type: "bentonite_seal", diameter_mm: 50.8, note: "Sello superior de bentonita" },
+        { depth_from_m: 2.5, depth_to_m: Math.max(3.5, zEnd - 3.0), pipe_type: "blank_pvc", backfill_type: "cement_grout", diameter_mm: 50.8, note: "Tubería ciega PVC 2\" Sch 40" },
+        { depth_from_m: Math.max(3.5, zEnd - 3.0), depth_to_m: Math.max(4.5, zEnd - 2.0), pipe_type: "blank_pvc", backfill_type: "bentonite_seal", diameter_mm: 50.8, note: "Sello hidráulico sobre filtro" },
+        { depth_from_m: Math.max(4.5, zEnd - 2.0), depth_to_m: zEnd, pipe_type: "screen_slotted", backfill_type: "silica_sand", diameter_mm: 50.8, note: "Filtro ranurado 0.5 mm + arena sílice #20/40" },
+      ].forEach(addWellRow);
+      toast("Plantilla de piezómetro Casagrande cargada. Guarda (Ctrl+S) para aplicar.", "success");
+    };
     document.getElementById("btnToggleColTheme").onclick = async () => {
       state.darkColSvg = !state.darkColSvg;
       await loadProject(state.projectId);

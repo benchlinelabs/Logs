@@ -61,6 +61,36 @@ window.LogsHelp = (() => {
       `,
     },
     {
+      id: "gint",
+      code: "gINT",
+      title: "Plantillas y Vista Previa estilo gINT",
+      body: `
+        <h4>Flujo Entrada → Diseño → Vista Previa (Bentley gINT)</h4>
+        <p><strong>Benchline Logs v1.4.0</strong> adopta la lógica modular de <em>gINT Professional</em> para registros de perforación:</p>
+        <ul>
+          <li><strong>Sub-pestañas de Entrada (Tab 2):</strong> Separa Datos Generales, Estratigrafía, SPT/RQD/Lab, Ensayos In-Situ, Construcción de Piezómetro/Pozo y Fotografías junto a la Columna 1D en vivo.</li>
+          <li><strong>4 Plantillas Corporativas (Tab 7):</strong> <code>gINT Suelo/Roca 17"×11"</code>, <code>gINT Pozo / Piezómetro 17"×11"</code> (con columna gráfica de sellos cemento/bentonita/filtro ranurado), <code>Campo Vertical INVIAS</code> y <code>Perfil de Apique INV E-101-22</code>.</li>
+          <li><strong>Diseño de Columnas y Escala:</strong> Activa o desactiva la columna dual <em>Profundidad/Cota</em>, la columna fotográfica y la escala (<code>4–25 m/hoja</code>) observando el cambio inmediato en la <strong>Vista Previa Vectorial Instantánea</strong> o en la <strong>Vista PDF Real</strong> antes de exportar.</li>
+        </ul>
+      `,
+    },
+    {
+      id: "insitu",
+      code: "IN-S",
+      title: "Ensayos In-Situ (CPTu, Veleta, Is50)",
+      body: `
+        <h4>Exploración multiprueba más allá del SPT</h4>
+        <ul>
+          <li><strong>Piezocono CPTu (ASTM D5778):</strong> Calcula razón de fricción <code>Rf = 100·fs/qc</code> y zona SBT preliminar de Robertson.</li>
+          <li><strong>Veleta de Campo FVT (ASTM D2573 / INV E-170-22):</strong> Determina sensibilidad <code>St = Su,pico / Su,remold</code> y resistencia corregida por factor de Bjerrum <code>μ</code>.</li>
+          <li><strong>Cono Dinámico DCP (ASTM D6951 / INV E-172-22):</strong> Correlaciona <code>CBR = 292 / DN^1.12</code> (USACE/Kleyn) y módulo resiliente <code>Mr</code>.</li>
+          <li><strong>Permeabilidad Lefranc / Lugeon (ASTM D4630):</strong> Clasifica estanqueidad de suelos (<code>k cm/s</code>) o macizos rocosos (<code>UL</code>).</li>
+          <li><strong>Presiómetro PMT (ASTM D4719):</strong> Evalúa razón <code>Em / pL</code> y estado de consolidación.</li>
+          <li><strong>Carga Puntual Is(50) (ASTM D5731):</strong> Estima resistencia compresiva uniaxial <code>UCS = K · Is(50)</code> (grado ISRM R1–R6).</li>
+        </ul>
+      `,
+    },
+    {
       id: "spt",
       code: "SPT",
       title: "Ensayo SPT (ASTM D1586) y Simulador",
@@ -167,6 +197,36 @@ window.LogsHelp = (() => {
         <div id="qaBenchTableLogs"><p>Consultando <code>/api/benchmarks/verify</code>...</p></div>
       `,
     },
+    {
+      id: "shortcuts",
+      code: "KEY",
+      title: "Atajos de Teclado y Productividad",
+      body: `
+        <h4>Atajos de escritorio estándar</h4>
+        <table class="data-table">
+          <thead><tr><th>Atajo</th><th>Acción</th></tr></thead>
+          <tbody>
+            <tr><td><code>Ctrl + S</code></td><td>Guardar contexto activo (Sondeo, Proyecto, Orden o Configuración de Plantilla)</td></tr>
+            <tr><td><code>Ctrl + N</code></td><td>Crear nuevo sondeo o apique en la campaña activa</td></tr>
+            <tr><td><code>F5</code></td><td>Recalcular análisis SPT / In-Situ, sección 2D o vista previa activa</td></tr>
+            <tr><td><code>Ctrl + P</code></td><td>Exportar registros de perforación en PDF con plantilla activa</td></tr>
+            <tr><td><code>Ctrl + Shift + P</code></td><td>Abrir estudio de Vista Previa PDF del sondeo activo (Tab 7)</td></tr>
+            <tr><td><code>Alt + 1 .. 7</code></td><td>Cambiar directamente entre las 7 pestañas del flujo de trabajo</td></tr>
+            <tr><td><code>F1 / Esc</code></td><td>Abrir o cerrar el Centro de Ayuda y Referencia Geotécnica</td></tr>
+          </tbody>
+        </table>
+      `,
+    },
+    {
+      id: "about",
+      code: "VER",
+      title: "Acerca de Benchline Logs v1.4.0",
+      body: `
+        <h4>Benchline Logs v1.4.0 — Exploración Geotécnica de Código Abierto</h4>
+        <p>Software de escritorio gratuito bajo licencia <strong>MIT</strong> para campañas de exploración del subsuelo (SPT, RQD, CPTu, Veleta, DCP, Lefranc/Lugeon, PMT, Is50, Piezómetros), registros estilo gINT con vista previa en vivo, órdenes de ensayo INVIAS 2022 y secciones geológicas CAD DXF/AutoLISP.</p>
+        <p>Parte de la suite abierta <strong>Benchline</strong> (<a href="https://benchlinelabs.github.io/" target="_blank" rel="noopener">benchlinelabs.github.io</a>).</p>
+      `,
+    },
   ];
 
   let simState = { stage: 1, n1: 0, n2: 0, n3: 0 };
@@ -205,12 +265,16 @@ window.LogsHelp = (() => {
     const spoonZ = -frac * 1.45;
     isoCyl(gPipe, cam, bx, by, -0.5, 0.25, 0.34, "#475569", "#94a3b8");
     isoCyl(gPipe, cam, bx, by, spoonZ - 1.35, spoonZ, 0.22, "#0284c7", "#38bdf8");
-    for (let k = 0; k < 4; k++) {
-      const z0 = spoonZ + k * 0.9;
-      const z1 = Math.min(3.1, z0 + 0.88);
+    const rodLen = 3.08 - spoonZ;
+    const nSeg = Math.max(4, Math.ceil(rodLen / 0.85));
+    const dz = rodLen / nSeg;
+    for (let k = 0; k < nSeg; k++) {
+      const z0 = spoonZ + k * dz;
+      const z1 = Math.min(3.08, z0 + dz);
       if (z1 > z0) isoCyl(gPipe, cam, bx, by, z0, z1, 0.11, k % 2 === 0 ? "#cbd5e1" : "#ea580c", "#f8fafc");
     }
     isoCyl(gPipe, cam, bx, by, 3.05, 3.38, 0.24, "#334155", "#64748b");
+    isoCyl(gRig, cam, bx, by, 3.38, 6.08, 0.08, "#94a3b8", "#cbd5e1");
     const hZ0 = 4.35 - (dropPx || 0);
     isoCyl(gRig, cam, bx, by, hZ0, hZ0 + 0.95, 0.35, "#d97706", "#fbbf24");
 
@@ -363,12 +427,13 @@ window.LogsHelp = (() => {
         fetch("/api/benchmarks/verify")
           .then((r) => r.json())
           .then((d) => {
-            const rows = (d.checks || [])
+            const list = d.benchmarks || d.checks || [];
+            const rows = list
               .map(
-                (c) => `<tr><td>${c.case}</td><td><b>${c.computed}</b></td><td>${c.expected}</td><td>${c.pass ? "PASS" : "FAIL"}</td></tr>`
+                (c) => `<tr><td>${c.case}</td><td><b>${c.calc ?? c.computed ?? "-"}</b></td><td>${c.ref ?? c.expected ?? "-"}</td><td style="color:${c.pass ? "var(--ok)" : "var(--danger)"};font-weight:700;">${c.pass ? "PASS" : "FAIL"}</td></tr>`
               )
               .join("");
-            box.innerHTML = `<p><b>Estado global:</b> ${d.all_passed ? "Verificado (ASTM D1586 / NSR-10)" : "Revisar"} · <b>Ref:</b> ${d.reference || ""}</p><table class="help-table"><thead><tr><th>Caso</th><th>Calculado</th><th>Referencia</th><th>Estado</th></tr></thead><tbody>${rows}</tbody></table>`;
+            box.innerHTML = `<p><b>Estado global:</b> ${d.all_passed ? "Verificado (ASTM D1586 / NSR-10)" : "Revisar"}</p><table class="data-table"><thead><tr><th>Caso</th><th>Calculado</th><th>Referencia</th><th>Estado</th></tr></thead><tbody>${rows}</tbody></table>`;
           })
           .catch(() => {
             box.innerHTML = "<p>No se pudo consultar /api/benchmarks/verify.</p>";

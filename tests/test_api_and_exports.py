@@ -1,4 +1,4 @@
-"""Pruebas integrales FastAPI de Logs v1.3.0: plantillas PDF/Excel, logos/firmas, órdenes de ensayo, SVG y DXF."""
+"""Pruebas integrales FastAPI de Logs v1.4.0: 4 plantillas gINT/Campo/Apique/Piezo, vistas previas, ensayos In-Situ, órdenes y DXF."""
 
 from __future__ import annotations
 
@@ -34,7 +34,8 @@ def test_full_logs_api_workflow(tmp_path):
     app = create_app(db_path=tmp_path / "logs_test.db")
     health = _ep(app, "/api/health", "GET")()
     assert health["status"] == "ok" and health["projects_count"] == 1
-    assert set(health["log_templates"]) == {"gint_tabloid", "campo_vertical", "apique_inv101"}
+    assert set(health["log_templates"]) == {"gint_tabloid", "gint_piezo", "campo_vertical", "apique_inv101"}
+    assert "cptu" in health["insitu_catalog"] and "veleta" in health["insitu_catalog"]
 
     projs = _ep(app, "/api/projects", "GET")()
     pid = projs["projects"][0]["id"]
@@ -42,6 +43,15 @@ def test_full_logs_api_workflow(tmp_path):
     assert len(bundle["project"]["boreholes"]) == 4
     assert "<svg" in bundle["section_svg"]
     assert "<svg" in next(iter(bundle["borehole_svgs"].values()))
+    bh0_id = str(bundle["project"]["boreholes"][0]["id"])
+    assert len(bundle["analyses"][bh0_id]["insitu_tests"]) >= 4
+    assert len(bundle["project"]["boreholes"][0]["well_construction"]) >= 4
+
+    # Vista previa vectorial instantánea para las 4 plantillas (gINT Output Preview)
+    prev_ep = _ep(app, "/api/projects/{project_id}/preview/template-svg", "GET")
+    for tpl_name in ("gint_tabloid", "gint_piezo", "campo_vertical", "apique_inv101"):
+        pr = prev_ep(pid, template=tpl_name, borehole_id=int(bh0_id), page=1)
+        assert "<svg" in pr["svg"] and pr["template"] == tpl_name and pr["pages"] >= 1
 
     # Guardar logos, firmas y configuración de plantilla
     cfg_resp = _ep(app, "/api/projects/{project_id}/report-config", "PUT")(
@@ -79,13 +89,16 @@ def test_full_logs_api_workflow(tmp_path):
     sec_res = _ep(app, "/api/projects/{project_id}/section", "POST")(pid, SectionRequest(v_exag=2.5, dark=False))
     assert "<svg" in sec_res["section_svg"]
 
-    # Exportaciones PDF y Excel para las 3 plantillas de registro de perforación
+    # Exportaciones PDF y Excel para las 4 plantillas de registro de perforación + inline preview
     exp = _ep(app, "/api/projects/{project_id}/export/{fmt}", "GET")
-    for tpl_name in ("gint_tabloid", "campo_vertical", "apique_inv101"):
+    for tpl_name in ("gint_tabloid", "gint_piezo", "campo_vertical", "apique_inv101"):
         pdf_resp = exp(pid, "pdf_logs", template=tpl_name)
         assert pdf_resp.body.startswith(b"%PDF")
         reader = PdfReader(io.BytesIO(pdf_resp.body))
         assert len(reader.pages) >= 4
+
+        inline_resp = exp(pid, "pdf_logs", template=tpl_name, borehole_id=int(bh0_id), inline=True)
+        assert "inline;" in inline_resp.headers.get("content-disposition", "")
 
         xlsx_resp = exp(pid, "xlsx", template=tpl_name)
         assert xlsx_resp.body[:2] == b"PK"
@@ -144,6 +157,6 @@ def test_full_logs_api_workflow(tmp_path):
     assert build_blank_template_xlsx()[:2] == b"PK"
     idx = _ep(app, "/", "GET")()
     html = idx.path.read_text(encoding="utf-8")
-    assert "desktopMenubar" in html and "tab-orders" in html and "templateCards" in html
+    assert "desktopMenubar" in html and "tab-orders" in html and "templateCards" in html and "templatePreviewStage" in html and "insituEditTable" in html and "wellEditTable" in html
     qa = _ep(app, "/api/benchmarks/verify", "GET")()
     assert qa["all_passed"] is True, f"Logs QA benchmark failed: {qa}"

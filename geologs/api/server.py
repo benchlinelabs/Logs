@@ -25,6 +25,7 @@ from geologs.core.lithology import LITHOLOGY_CATALOG
 from geologs.core.validation import validate_borehole
 from geologs.db.database import LogsDatabase
 from geologs.db.sample_campaign import bogota_sample_campaign
+from geologs.engine.insitu import INSITU_METHOD_CATALOG, analyze_insitu_tests
 from geologs.engine.sections import build_cross_section
 from geologs.engine.spt_nsr10 import analyze_borehole
 from geologs.exports.export_borehole_xlsx import export_borehole_template_xlsx
@@ -41,7 +42,7 @@ from geologs.exports.export_pdf import (
     export_photo_log_pdf,
     export_section_and_map_pdf,
 )
-from geologs.exports.svg_render import render_borehole_column_svg, render_cross_section_svg
+from geologs.exports.svg_render import render_borehole_column_svg, render_cross_section_svg, render_template_preview_svg
 from geologs.io.ags_io import export_ags4, import_ags4
 from geologs.io.cad_bridge import build_project_autolisp, convert_dxf_to_dwg, detect_dwg_converters
 from geologs.io.dxf_engine import build_project_dxf, parse_dxf_contours
@@ -59,6 +60,7 @@ def _build_project_bundle(db: LogsDatabase, project_id: int, cn_method: str = "l
     for bh in proj["boreholes"]:
         bid = str(bh["id"])
         an = analyze_borehole(bh, cn_method=cn_method)
+        an["insitu_tests"] = analyze_insitu_tests(bh.get("insitu_tests"))
         analyses[bid] = an
         svgs[bid] = render_borehole_column_svg(bh, an, dark=dark_svg)
         issues.extend(validate_borehole(bh))
@@ -83,6 +85,21 @@ def create_app(db_path: Path | None = None) -> FastAPI:
     db = LogsDatabase(db_path or DEFAULT_DB_PATH)
     if db.count_projects() == 0:
         db.create_project(bogota_sample_campaign())
+    else:
+        # Migración no destructiva para usuarios que actualizan desde v1.3.0 con la campaña de muestra
+        sample = bogota_sample_campaign()
+        sample_by_name = {b["name"]: b for b in sample.get("boreholes") or []}
+        for pmeta in db.list_projects():
+            if str(pmeta.get("name", "")).startswith("Intercambiador Vial Bogotá"):
+                full_p = db.get_project(int(pmeta["id"]))
+                bhs = (full_p or {}).get("boreholes") or []
+                if bhs and all(not b.get("insitu_tests") and not b.get("well_construction") for b in bhs):
+                    for bh in bhs:
+                        ref = sample_by_name.get(bh.get("name", ""))
+                        if ref and (ref.get("insitu_tests") or ref.get("well_construction")):
+                            bh["insitu_tests"] = ref.get("insitu_tests") or []
+                            bh["well_construction"] = ref.get("well_construction") or []
+                            db.upsert_borehole(int(pmeta["id"]), bh)
 
     if STATIC_DIR.exists():
         app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
@@ -104,8 +121,9 @@ def create_app(db_path: Path | None = None) -> FastAPI:
             "projections": list(PROJECTIONS.values()),
             "lithologies": list(LITHOLOGY_CATALOG.values()),
             "cad_converter": detect_dwg_converters(probe_exec=False),
-            "log_templates": ["gint_tabloid", "campo_vertical", "apique_inv101"],
+            "log_templates": ["gint_tabloid", "gint_piezo", "campo_vertical", "apique_inv101"],
             "lab_order_catalog": LAB_TEST_CATALOG,
+            "insitu_catalog": INSITU_METHOD_CATALOG,
         }
 
     @app.get("/api/cad/status")
@@ -310,6 +328,23 @@ def create_app(db_path: Path | None = None) -> FastAPI:
             headers={"Content-Disposition": 'attachment; filename="Plantilla_Sondeos_Logs.xlsx"'},
         )
 
+    @app.get("/api/projects/{project_id}/preview/template-svg")
+    def preview_template_svg(
+        project_id: int,
+        template: str | None = None,
+        borehole_id: int | None = None,
+        page: int = 1,
+        cn_method: str = "liao_whitman",
+    ):
+        bundle = _build_project_bundle(db, project_id, cn_method=cn_method)
+        proj = bundle["project"]
+        bhs = proj.get("boreholes") or []
+        target = next((b for b in bhs if borehole_id is None or b["id"] == borehole_id), None)
+        if not target:
+            raise HTTPException(status_code=404, detail="Sondeo no encontrado.")
+        an = bundle["analyses"].get(str(target["id"]), {})
+        return render_template_preview_svg(proj, target, an, template=template, page=page)
+
     @app.get("/api/projects/{project_id}/export/{fmt}")
     def export_deliverable(
         project_id: int,
@@ -318,6 +353,7 @@ def create_app(db_path: Path | None = None) -> FastAPI:
         cn_method: str = "liao_whitman",
         v_exag: float = 2.0,
         template: str | None = None,
+        inline: bool = False,
     ):
         bundle = _build_project_bundle(db, project_id, cn_method=cn_method)
         proj = bundle["project"]
@@ -325,10 +361,14 @@ def create_app(db_path: Path | None = None) -> FastAPI:
         sec = bundle["section"]
         fmt_l = fmt.lower().strip()
         tpl = template or (proj.get("report_config") or {}).get("template_style") or "gint_tabloid"
+        disp = "inline" if inline else "attachment"
 
         if fmt_l == "pdf_logs":
             data = export_borehole_log_pdf(proj, analyses, template=tpl, borehole_id=borehole_id)
-            return Response(data, media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="Registros_{tpl}_{project_id}.pdf"'})
+            hdrs = {"Content-Disposition": f'{disp}; filename="Registros_{tpl}_{project_id}.pdf"'}
+            if inline:
+                hdrs["Cache-Control"] = "no-store"
+            return Response(data, media_type="application/pdf", headers=hdrs)
         if fmt_l == "xlsx_logs":
             data = export_borehole_template_xlsx(proj, analyses, template=tpl, borehole_id=borehole_id)
             return Response(data, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", headers={"Content-Disposition": f'attachment; filename="Registros_{tpl}_{project_id}.xlsx"'})

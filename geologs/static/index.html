@@ -17,53 +17,91 @@
         <div class="menu-item">
           <button type="button" class="menu-trigger">Archivo</button>
           <div class="menu-dropdown">
-            <button type="button" data-action="load-bogota">Cargar Ejemplo Bogotá D.C.</button>
-            <button type="button" data-action="download-template">Descargar Plantilla Excel</button>
+            <button type="button" data-action="load-bogota">Cargar Campaña Ejemplo Bogotá D.C.</button>
+            <button type="button" data-action="download-template">Descargar Plantilla Excel Vacía</button>
             <div class="menu-divider"></div>
+            <button type="button" data-action="save-context">Guardar Cambios Actuales <span class="menu-kbd">Ctrl+S</span></button>
+            <button type="button" data-action="go-tab" data-target="tab-bridge">Importar Excel / AGS / Curvas DXF <span class="menu-kbd">Alt+5</span></button>
+            <div class="menu-divider"></div>
+            <button type="button" data-action="export-pdf-logs">Exportar Registro Perforación PDF <span class="menu-kbd">Ctrl+P</span></button>
+            <button type="button" data-action="export-xlsx">Exportar Registros Excel <span class="menu-kbd">.xlsx</span></button>
             <button type="button" data-action="export-dxf">Exportar Plano y Sección DXF <span class="menu-kbd">.dxf</span></button>
             <button type="button" data-action="export-lsp">Puente AutoCAD / Civil 3D <span class="menu-kbd">.lsp</span></button>
             <button type="button" data-action="export-dwg">Convertir a DWG Local <span class="menu-kbd">.dwg</span></button>
-            <button type="button" data-action="export-pdf-logs">Registro Perforación PDF <span class="menu-kbd">.pdf</span></button>
+            <div class="menu-divider"></div>
             <button type="button" data-action="export-glogs">Guardar Proyecto Nativo <span class="menu-kbd">.glogs</span></button>
           </div>
         </div>
         <div class="menu-item">
-          <button type="button" class="menu-trigger">Sondeos</button>
+          <button type="button" class="menu-trigger">Exploración</button>
           <div class="menu-dropdown">
-            <button type="button" data-action="new-borehole">+ Nuevo Sondeo</button>
-            <button type="button" data-action="go-tab" data-target="tab-editor">Editor Litológico y SPT</button>
-            <button type="button" data-action="go-tab" data-target="tab-engine">Cálculos N60 / (N1)60 / NSR-10</button>
+            <button type="button" data-action="new-borehole">+ Nuevo Sondeo / Apique <span class="menu-kbd">Ctrl+N</span></button>
+            <div class="menu-divider"></div>
+            <button type="button" data-action="go-tab" data-target="tab-gis">Mapa GIS y Campaña <span class="menu-kbd">Alt+1</span></button>
+            <button type="button" data-action="go-editor-sub" data-sub="ed-general">Editor de Sondeo (General) <span class="menu-kbd">Alt+2</span></button>
+            <button type="button" data-action="go-editor-sub" data-sub="ed-strata">Estratigrafía USCS / Roca</button>
+            <button type="button" data-action="go-editor-sub" data-sub="ed-spt">Ensayos SPT / RQD / Laboratorio</button>
+            <button type="button" data-action="go-editor-sub" data-sub="ed-insitu">Ensayos In-Situ (CPTu / Veleta / Is50)</button>
+            <button type="button" data-action="go-editor-sub" data-sub="ed-well">Construcción de Piezómetro / Pozo (gINT)</button>
+            <button type="button" data-action="go-editor-sub" data-sub="ed-photos">Registro Fotográfico de Cajas</button>
           </div>
         </div>
         <div class="menu-item">
-          <button type="button" class="menu-trigger">Secciones CAD</button>
+          <button type="button" class="menu-trigger">Análisis</button>
           <div class="menu-dropdown">
-            <button type="button" data-action="go-tab" data-target="tab-section">Diseñador de Sección 2D</button>
-            <button type="button" data-action="recalc-section">Recalcular Correlación</button>
-            <button type="button" data-action="export-dxf">Exportar AutoCAD DXF</button>
+            <button type="button" data-action="recalc-all">Recalcular SPT / In-Situ / Sección <span class="menu-kbd">F5</span></button>
+            <div class="menu-divider"></div>
+            <button type="button" data-action="go-tab" data-target="tab-engine">Motor SPT, RQD y NSR-10 <span class="menu-kbd">Alt+3</span></button>
+            <button type="button" data-action="go-tab" data-target="tab-section">Secciones Geológicas 2D y CAD <span class="menu-kbd">Alt+4</span></button>
+            <button type="button" data-action="recalc-section">Recalcular Correlación 2D</button>
+          </div>
+        </div>
+        <div class="menu-item">
+          <button type="button" class="menu-trigger">Entregables</button>
+          <div class="menu-dropdown">
+            <button type="button" data-action="open-preview">Estudio de Plantillas y Vista Previa <span class="menu-kbd">Alt+7</span></button>
+            <button type="button" data-action="open-preview-pdf">Vista Previa PDF del Sondeo Activo <span class="menu-kbd">Ctrl+Shift+P</span></button>
+            <div class="menu-divider"></div>
+            <button type="button" data-action="go-tab" data-target="tab-orders">Órdenes de Ensayo de Laboratorio <span class="menu-kbd">Alt+6</span></button>
+            <div class="menu-divider"></div>
+            <button type="button" data-action="export-pdf-logs">Registros de Perforación PDF</button>
+            <button type="button" data-action="export-xlsx">Registros + Fórmulas Excel</button>
+            <button type="button" data-action="export-map-pdf">Plano + Sección 2D PDF</button>
+            <button type="button" data-action="export-photos-pdf">Registro Fotográfico PDF</button>
           </div>
         </div>
         <div class="menu-item">
           <button type="button" class="menu-trigger">Ver</button>
           <div class="menu-dropdown">
             <button type="button" data-action="toggle-theme">Alternar Tema Claro / Oscuro</button>
-            <button type="button" data-action="fit-map">Centrar Campaña en Mapa</button>
+            <button type="button" data-action="fit-map">Centrar Campaña en Mapa GIS</button>
+            <button type="button" data-action="toggle-col-theme">Alternar Fondo CAD en Columna 1D</button>
+            <div class="menu-divider"></div>
+            <button type="button" data-action="go-tab" data-target="tab-gis">1. Mapa GIS <span class="menu-kbd">Alt+1</span></button>
+            <button type="button" data-action="go-tab" data-target="tab-editor">2. Editor de Sondeo <span class="menu-kbd">Alt+2</span></button>
+            <button type="button" data-action="go-tab" data-target="tab-exports">7. Plantillas y Vista Previa <span class="menu-kbd">Alt+7</span></button>
           </div>
         </div>
         <div class="menu-item">
           <button type="button" class="menu-trigger">Ayuda</button>
           <div class="menu-dropdown">
-            <button type="button" data-action="open-help" data-topic="workflow">Manual Rápido e Interactivo SPT <span class="menu-kbd">F1</span></button>
+            <button type="button" data-action="open-help" data-topic="workflow">Guía de Flujo de Trabajo <span class="menu-kbd">F1</span></button>
+            <button type="button" data-action="open-help" data-topic="gint">Plantillas y Diseño estilo gINT</button>
+            <button type="button" data-action="open-help" data-topic="insitu">Ensayos In-Situ (CPTu / Veleta / Is50)</button>
+            <div class="menu-divider"></div>
             <button type="button" data-action="open-help" data-topic="spt">Simulador 3D SPT &amp; ASTM D1586</button>
             <button type="button" data-action="open-help" data-topic="apique">Simulador 3D Apique (INV E-101)</button>
             <button type="button" data-action="open-help" data-topic="rqd3d">Simulador 3D Rotatoria TCR/RQD</button>
-            <button type="button" data-action="open-help" data-topic="cad">Secciones 2D y Capas DXF</button>
-            <button type="button" data-action="open-help" data-topic="qa">Verificación ASTM / Benchmarks QA</button>
+            <div class="menu-divider"></div>
+            <button type="button" data-action="open-help" data-topic="cad">Secciones 2D y Capas DXF / AutoLISP</button>
+            <button type="button" data-action="open-help" data-topic="qa">Verificación ASTM D1586 (QA)</button>
+            <button type="button" data-action="open-help" data-topic="shortcuts">Atajos de Teclado</button>
+            <button type="button" data-action="open-help" data-topic="about">Acerca de Benchline Logs v1.4.0</button>
           </div>
         </div>
       </div>
       <div class="menubar-right">
-        <span>F1 Referencia y Simulador SPT</span>
+        <span>Ctrl+S Guardar · F5 Recalcular · F1 Ayuda</span>
       </div>
     </div>
 
@@ -72,10 +110,11 @@
         <div class="brand-block">
           <img src="/static/assets/logs_mark.svg" alt="Logs" class="brand-mark" />
           <span class="brand-title">Logs</span>
-          <span class="ver-badge">v1.3.0</span>
+          <span class="ver-badge">v1.4.0</span>
         </div>
         <div class="tb-sep"></div>
         <button type="button" class="btn" id="btnNewBorehole">+ Nuevo Sondeo</button>
+        <button type="button" class="btn" id="btnGoPreview">Vista Previa gINT</button>
         <button type="button" class="btn" id="btnGoOrders">Órdenes de Ensayo</button>
         <button type="button" class="btn btn-accent" id="btnTopDxf">Exportar DXF</button>
         <button type="button" class="btn btn-primary" id="btnTopPdfLogs">Registro PDF</button>
@@ -95,7 +134,7 @@
       <button type="button" class="nav-tab" data-tab="tab-section">4. Secciones 2D y CAD DXF</button>
       <button type="button" class="nav-tab" data-tab="tab-bridge">5. Puente Excel, AGS y Curvas DXF</button>
       <button type="button" class="nav-tab" data-tab="tab-orders">6. Órdenes de Ensayo</button>
-      <button type="button" class="nav-tab" data-tab="tab-exports">7. Plantillas, Logos y Exportación</button>
+      <button type="button" class="nav-tab" data-tab="tab-exports">7. Plantillas, Vista Previa y Exportación</button>
     </nav>
   </header>
 
@@ -188,59 +227,123 @@
       <div class="split-editor">
         <div>
           <div class="card">
-            <div class="card-header"><h4>1. Identificación y Parámetros de Campo</h4></div>
-            <div class="form-grid-3">
-              <div class="field"><label>Nombre</label><input type="text" id="bhName" /></div>
-              <div class="field"><label>Cota terreno (m)</label><input type="number" step="0.01" id="bhElev" /></div>
-              <div class="field"><label>Prof. Total (m)</label><input type="number" step="0.1" id="bhDepth" /></div>
-              <div class="field"><label>Latitud WGS84 (°)</label><input type="number" step="0.000001" id="bhLat" /></div>
-              <div class="field"><label>Longitud WGS84 (°)</label><input type="number" step="0.000001" id="bhLon" /></div>
-              <div class="field"><label>Nivel Freático (m)</label><input type="number" step="0.01" id="bhWater" placeholder="Vacío si seco" /></div>
-              <div class="field"><label>Diámetro (mm)</label><input type="number" step="1" id="bhDiam" value="100" /></div>
-              <div class="field"><label>Eficiencia Martillo Em (%)</label><input type="number" step="1" id="bhEff" value="60" /></div>
-              <div class="field"><label>Fecha / Método</label><input type="text" id="bhMethod" /></div>
-              <div class="field full"><label>Observaciones geotécnicas</label><input type="text" id="bhObs" /></div>
+            <div class="subtab-bar" id="editorSubtabs">
+              <button type="button" class="subtab-btn active" data-ed-sub="ed-general">1. General</button>
+              <button type="button" class="subtab-btn" data-ed-sub="ed-strata">2. Estratigrafía</button>
+              <button type="button" class="subtab-btn" data-ed-sub="ed-spt">3. SPT / RQD / Lab</button>
+              <button type="button" class="subtab-btn" data-ed-sub="ed-insitu">4. In-Situ (CPTu / Veleta / Is50)</button>
+              <button type="button" class="subtab-btn" data-ed-sub="ed-well">5. Piezómetro / Pozo (gINT)</button>
+              <button type="button" class="subtab-btn" data-ed-sub="ed-photos">6. Fotografías</button>
             </div>
-          </div>
 
-          <div class="card">
-            <div class="card-header">
-              <h4>2. Estratigrafía (USCS y Roca)</h4>
-              <button type="button" class="btn btn-xs" id="btnAddStratum">+ Estrato</button>
+            <div id="ed-general" class="subtab-pane active">
+              <div class="card-header"><h4>Identificación y Parámetros de Campo</h4></div>
+              <div class="form-grid-3">
+                <div class="field"><label>Nombre</label><input type="text" id="bhName" /></div>
+                <div class="field"><label>Cota terreno (m)</label><input type="number" step="0.01" id="bhElev" /></div>
+                <div class="field"><label>Prof. Total (m)</label><input type="number" step="0.1" id="bhDepth" /></div>
+                <div class="field"><label>Latitud WGS84 (°)</label><input type="number" step="0.000001" id="bhLat" /></div>
+                <div class="field"><label>Longitud WGS84 (°)</label><input type="number" step="0.000001" id="bhLon" /></div>
+                <div class="field"><label>Nivel Freático (m)</label><input type="number" step="0.01" id="bhWater" placeholder="Vacío si seco" /></div>
+                <div class="field"><label>Diámetro (mm)</label><input type="number" step="1" id="bhDiam" value="100" /></div>
+                <div class="field"><label>Eficiencia Martillo Em (%)</label><input type="number" step="1" id="bhEff" value="60" /></div>
+                <div class="field"><label>Fecha / Método</label><input type="text" id="bhMethod" /></div>
+                <div class="field full"><label>Observaciones geotécnicas</label><input type="text" id="bhObs" /></div>
+              </div>
             </div>
-            <div class="table-wrap max-h-240">
-              <table class="data-table" id="strataEditTable">
-                <thead><tr><th style="width:76px;">Desde</th><th style="width:76px;">Hasta</th><th style="width:125px;">USCS / Lit.</th><th>Descripción geotécnica</th><th style="width:36px;"></th></tr></thead>
-                <tbody></tbody>
-              </table>
-            </div>
-          </div>
 
-          <div class="card">
-            <div class="card-header">
-              <h4>3. Ensayos SPT (ASTM D1586) y Núcleos de Roca (TCR / RQD)</h4>
-              <button type="button" class="btn btn-xs" id="btnAddSpt">+ Ensayo SPT</button>
+            <div id="ed-strata" class="subtab-pane">
+              <div class="card-header">
+                <h4>Estratigrafía (USCS y Macizo Rocoso)</h4>
+                <button type="button" class="btn btn-xs btn-primary" id="btnAddStratum">+ Agregar Estrato</button>
+              </div>
+              <div class="table-wrap max-h-340">
+                <table class="data-table" id="strataEditTable">
+                  <thead><tr><th style="width:76px;">Desde</th><th style="width:76px;">Hasta</th><th style="width:125px;">USCS / Lit.</th><th>Descripción geotécnica</th><th style="width:36px;"></th></tr></thead>
+                  <tbody></tbody>
+                </table>
+              </div>
             </div>
-            <div class="table-wrap max-h-240">
-              <table class="data-table" id="sptEditTable">
-                <thead><tr><th>Prof</th><th>N1</th><th>N2</th><th>N3</th><th>TCR%</th><th>RQD%</th><th>qu (kPa)</th><th>w%</th><th></th></tr></thead>
-                <tbody></tbody>
-              </table>
-            </div>
-          </div>
 
-          <div class="card">
-            <div class="card-header">
-              <h4>4. Registro Fotográfico por Muestra / Caja de Núcleos</h4>
-              <label class="btn btn-xs" style="cursor:pointer;">+ Adjuntar Foto <input type="file" id="photoUploadInput" accept="image/*" style="display:none;" /></label>
+            <div id="ed-spt" class="subtab-pane">
+              <div class="card-header">
+                <h4>Ensayos SPT (ASTM D1586), Núcleos (TCR / RQD) y Laboratorio</h4>
+                <button type="button" class="btn btn-xs btn-primary" id="btnAddSpt">+ Agregar SPT / Núcleo</button>
+              </div>
+              <div class="table-wrap max-h-340">
+                <table class="data-table" id="sptEditTable">
+                  <thead><tr><th>Prof</th><th>N1</th><th>N2</th><th>N3</th><th>TCR%</th><th>RQD%</th><th>qu (kPa)</th><th>w%</th><th></th></tr></thead>
+                  <tbody></tbody>
+                </table>
+              </div>
             </div>
-            <div class="photo-thumb-grid" id="bhPhotosGrid"></div>
+
+            <div id="ed-insitu" class="subtab-pane">
+              <div class="card-header">
+                <h4>Ensayos In-Situ Complementarios (CPTu, Veleta FVT, DCP, Lefranc/Lugeon, PMT, Is50)</h4>
+                <button type="button" class="btn btn-xs btn-primary" id="btnAddInsitu">+ Agregar Ensayo In-Situ</button>
+              </div>
+              <p style="margin:0 0 6px;font-size:11px;color:var(--text-muted);">
+                V1 / V2 / V3 según método: <strong>CPTu</strong> (qc MPa, fs kPa, u2 kPa) · <strong>Veleta</strong> (Su pico kPa, Su remold kPa, μ) · <strong>DCP</strong> (mm/golpe, N10) · <strong>Permeab.</strong> (k cm/s o UL, Presión, 0=Lefranc / 1=Lugeon) · <strong>PMT</strong> (Em MPa, pL kPa) · <strong>Is(50)</strong> (Is50 MPa, K=22).
+              </p>
+              <div class="table-wrap max-h-340">
+                <table class="data-table" id="insituEditTable">
+                  <thead>
+                    <tr>
+                      <th style="width:62px;">Prof (m)</th>
+                      <th style="width:142px;">Método</th>
+                      <th style="width:72px;">V1</th>
+                      <th style="width:72px;">V2</th>
+                      <th style="width:64px;">V3</th>
+                      <th>Interpretación / Notas</th>
+                      <th style="width:32px;"></th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div id="ed-well" class="subtab-pane">
+              <div class="card-header">
+                <h4>Construcción de Pozo / Piezómetro Casagrande (Columna Gráfica estilo gINT)</h4>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  <button type="button" class="btn btn-xs btn-accent" id="btnPresetPiezo">+ Plantilla Piezómetro</button>
+                  <button type="button" class="btn btn-xs btn-primary" id="btnAddWellRow">+ Agregar Tramo</button>
+                </div>
+              </div>
+              <div class="table-wrap max-h-340">
+                <table class="data-table" id="wellEditTable">
+                  <thead>
+                    <tr>
+                      <th style="width:66px;">Desde</th>
+                      <th style="width:66px;">Hasta</th>
+                      <th style="width:138px;">Tubería / Filtro</th>
+                      <th style="width:142px;">Relleno Anular / Sello</th>
+                      <th style="width:66px;">Diám (mm)</th>
+                      <th>Nota / Detalle</th>
+                      <th style="width:32px;"></th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div id="ed-photos" class="subtab-pane">
+              <div class="card-header">
+                <h4>Registro Fotográfico por Muestra / Caja de Núcleos</h4>
+                <label class="btn btn-xs btn-primary" style="cursor:pointer;">+ Adjuntar Foto <input type="file" id="photoUploadInput" accept="image/*" style="display:none;" /></label>
+              </div>
+              <div class="photo-thumb-grid" id="bhPhotosGrid"></div>
+            </div>
           </div>
         </div>
 
         <aside class="card" style="position:sticky;top:112px;">
           <div class="card-header">
-            <h3>Columna Litológica Vectorial 1D (Vista en Vivo)</h3>
+            <h3>Columna Litológica Vectorial 1D (En Vivo)</h3>
+            <button type="button" class="btn btn-xs btn-accent" id="btnPreviewFromEditor">Vista Previa en Plantilla gINT</button>
           </div>
           <div id="svgColStage" class="svg-stage"></div>
         </aside>
@@ -422,13 +525,13 @@
       </div>
     </section>
 
-    <!-- TAB 7: PLANTILLAS, LOGOS, FIRMAS Y EXPORTACIONES -->
+    <!-- TAB 7: PLANTILLAS, VISTA PREVIA ESTILO gINT Y EXPORTACIONES -->
     <section id="tab-exports" class="tab-panel">
       <div class="card">
         <div class="card-header">
-          <h3>1. Plantilla de Registro de Perforación, Logos y Firmas</h3>
+          <h3>1. Selector de Plantillas de Registro (Estilo gINT / Consultoría)</h3>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button type="button" class="btn btn-xs btn-primary" id="btnSaveReportConfig">Guardar Configuración de Formato</button>
+            <button type="button" class="btn btn-xs btn-primary" id="btnSaveReportConfig">Guardar Configuración (Ctrl+S)</button>
             <button type="button" class="btn btn-xs btn-accent" id="btnExportTplPdf">Exportar Registros PDF</button>
             <button type="button" class="btn btn-xs" id="btnExportTplXlsx">Exportar Registros Excel (.xlsx)</button>
           </div>
@@ -436,85 +539,208 @@
 
         <div class="tpl-grid" id="templateCards">
           <button type="button" class="tpl-card active" data-tpl="gint_tabloid">
+            <div class="tpl-thumb" aria-hidden="true">
+              <svg viewBox="0 0 180 68" xmlns="http://www.w3.org/2000/svg">
+                <rect x="4" y="4" width="172" height="60" fill="#fff" stroke="#1e293b" stroke-width="1"/>
+                <rect x="4" y="4" width="172" height="10" fill="#143452"/>
+                <rect x="6" y="16" width="14" height="40" fill="#e2e8f0" stroke="#94a3b8" stroke-width="0.6"/>
+                <rect x="21" y="16" width="14" height="16" fill="#d6b48a" stroke="#475569" stroke-width="0.6"/>
+                <rect x="21" y="32" width="14" height="24" fill="#9fb8c9" stroke="#475569" stroke-width="0.6"/>
+                <rect x="36" y="16" width="44" height="40" fill="#f8fafc" stroke="#94a3b8" stroke-width="0.6"/>
+                <line x1="39" y1="22" x2="76" y2="22" stroke="#64748b" stroke-width="1.2"/>
+                <line x1="39" y1="28" x2="70" y2="28" stroke="#94a3b8" stroke-width="1"/>
+                <line x1="39" y1="38" x2="76" y2="38" stroke="#64748b" stroke-width="1.2"/>
+                <rect x="81" y="16" width="36" height="40" fill="#fff" stroke="#94a3b8" stroke-width="0.6"/>
+                <polyline points="86,20 96,29 92,39 108,52" fill="none" stroke="#145388" stroke-width="1.6"/>
+                <rect x="118" y="16" width="26" height="40" fill="#f8fafc" stroke="#94a3b8" stroke-width="0.6"/>
+                <rect x="145" y="16" width="29" height="18" fill="#cbd5e1" stroke="#64748b" stroke-width="0.6"/>
+                <rect x="145" y="36" width="29" height="20" fill="#cbd5e1" stroke="#64748b" stroke-width="0.6"/>
+                <rect x="4" y="57" width="172" height="7" fill="#eef2f6" stroke="#1e293b" stroke-width="0.6"/>
+              </svg>
+            </div>
             <span class="tpl-tag">Tabloide 17×11 · Multipágina</span>
             <strong>Plantilla gINT Suelo / Roca</strong>
-            <small>Formato consultoría 5G con columna USCS achurada, golpes SPT, barras RQD, gráfico combinado N/N60/LP-w-LL, resumen de laboratorio y registro fotográfico de cajas por profundidad.</small>
+            <small>Columna USCS achurada, prof/cota, SPT, RQD, gráfico compuesto N/N60/LP–w–LL, ensayos In-Situ y fotos de cajas.</small>
           </button>
+
+          <button type="button" class="tpl-card" data-tpl="gint_piezo">
+            <div class="tpl-thumb" aria-hidden="true">
+              <svg viewBox="0 0 180 68" xmlns="http://www.w3.org/2000/svg">
+                <rect x="4" y="4" width="172" height="60" fill="#fff" stroke="#1e293b" stroke-width="1"/>
+                <rect x="4" y="4" width="172" height="10" fill="#0d4f43"/>
+                <rect x="6" y="16" width="14" height="40" fill="#e2e8f0" stroke="#94a3b8" stroke-width="0.6"/>
+                <rect x="21" y="16" width="14" height="18" fill="#d6b48a" stroke="#475569" stroke-width="0.6"/>
+                <rect x="21" y="34" width="14" height="22" fill="#9fb8c9" stroke="#475569" stroke-width="0.6"/>
+                <rect x="36" y="16" width="44" height="40" fill="#f8fafc" stroke="#94a3b8" stroke-width="0.6"/>
+                <rect x="81" y="16" width="32" height="40" fill="#fff" stroke="#94a3b8" stroke-width="0.6"/>
+                <polyline points="86,21 96,32 104,50" fill="none" stroke="#145388" stroke-width="1.5"/>
+                <rect x="114" y="16" width="24" height="14" fill="#cbd5e1" stroke="#475569" stroke-width="0.6"/>
+                <rect x="114" y="30" width="24" height="8" fill="#a7d7c5" stroke="#475569" stroke-width="0.6"/>
+                <rect x="114" y="38" width="24" height="18" fill="#fde68a" stroke="#475569" stroke-width="0.6"/>
+                <rect x="122" y="16" width="8" height="40" fill="#fff" stroke="#143452" stroke-width="1"/>
+                <line x1="123" y1="41" x2="129" y2="41" stroke="#0284c7" stroke-width="1"/>
+                <line x1="123" y1="45" x2="129" y2="45" stroke="#0284c7" stroke-width="1"/>
+                <line x1="123" y1="49" x2="129" y2="49" stroke="#0284c7" stroke-width="1"/>
+                <line x1="123" y1="53" x2="129" y2="53" stroke="#0284c7" stroke-width="1"/>
+                <rect x="139" y="16" width="35" height="40" fill="#f8fafc" stroke="#94a3b8" stroke-width="0.6"/>
+                <rect x="4" y="57" width="172" height="7" fill="#eef2f6" stroke="#1e293b" stroke-width="0.6"/>
+              </svg>
+            </div>
+            <span class="tpl-tag">Tabloide 17×11 · Instrumentación</span>
+            <strong>Plantilla gINT Pozo / Piezómetro</strong>
+            <small>Columna gráfica de pozo/piezómetro Casagrande (cemento, bentonita, arena sílice, filtro ranurado) + estratigrafía y SPT.</small>
+          </button>
+
           <button type="button" class="tpl-card" data-tpl="campo_vertical">
+            <div class="tpl-thumb" aria-hidden="true">
+              <svg viewBox="0 0 180 68" xmlns="http://www.w3.org/2000/svg">
+                <rect x="52" y="3" width="76" height="62" fill="#fff" stroke="#1e293b" stroke-width="1"/>
+                <rect x="52" y="3" width="76" height="9" fill="#143452"/>
+                <rect x="56" y="14" width="68" height="19" fill="#f8fafc" stroke="#94a3b8" stroke-width="0.6"/>
+                <polyline points="62,28 74,20 88,25 104,17 118,22" fill="none" stroke="#145388" stroke-width="1.3"/>
+                <rect x="56" y="35" width="68" height="11" fill="#e6edf5" stroke="#94a3b8" stroke-width="0.6"/>
+                <rect x="56" y="48" width="68" height="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="0.6"/>
+                <line x1="56" y1="61" x2="124" y2="61" stroke="#475569" stroke-width="0.8"/>
+              </svg>
+            </div>
             <span class="tpl-tag">Carta Vertical · Consultoría</span>
             <strong>Registro de Perforación Campo</strong>
-            <small>Formato clásico vertical de consultoría vial/INVIAS con equipo, martillo SPT (63.5 kg / 0.76 m), tabla de golpes 6"/12"/18", recuperación, RQD, gráfica SPT y firmas.</small>
+            <small>Formato clásico INVIAS vertical con gráfica 240 DPI, tabla 6"/12"/18", tabla de ensayos In-Situ y cuadro de firmas.</small>
           </button>
+
           <button type="button" class="tpl-card" data-tpl="apique_inv101">
+            <div class="tpl-thumb" aria-hidden="true">
+              <svg viewBox="0 0 180 68" xmlns="http://www.w3.org/2000/svg">
+                <rect x="52" y="3" width="76" height="62" fill="#fff" stroke="#1e293b" stroke-width="1"/>
+                <rect x="52" y="3" width="76" height="9" fill="#0d4f43"/>
+                <rect x="56" y="14" width="12" height="28" fill="#d6b48a" stroke="#475569" stroke-width="0.6"/>
+                <rect x="56" y="28" width="12" height="14" fill="#9fb8c9" stroke="#475569" stroke-width="0.6"/>
+                <rect x="69" y="14" width="55" height="28" fill="#f8fafc" stroke="#94a3b8" stroke-width="0.6"/>
+                <rect x="56" y="44" width="21" height="12" fill="#cbd5e1" stroke="#64748b" stroke-width="0.6"/>
+                <rect x="79" y="44" width="21" height="12" fill="#cbd5e1" stroke="#64748b" stroke-width="0.6"/>
+                <rect x="102" y="44" width="22" height="12" fill="#cbd5e1" stroke="#64748b" stroke-width="0.6"/>
+                <line x1="56" y1="60" x2="124" y2="60" stroke="#475569" stroke-width="0.8"/>
+              </svg>
+            </div>
             <span class="tpl-tag">Carta · INV E-101-22</span>
             <strong>Perfil de Apique / Calicata</strong>
-            <small>Columna estratigráfica escalada, horizontes, muestras (B/L/Bl), humedad natural, límites LL/LP, clasificación SUCS, tira fotográfica y cuadro de firmas.</small>
+            <small>Columna estratigráfica escalada, horizontes, muestras (B/L/Bl), humedad natural, LL/LP, tira fotográfica y firmas.</small>
           </button>
         </div>
 
-        <div class="form-grid-3">
-          <div class="field"><label>Código Proyecto / Formato</label><input type="text" id="rcProjectCode" /></div>
-          <div class="field"><label>Contrato / Referencia</label><input type="text" id="rcContractRef" /></div>
-          <div class="field"><label>Revisión (ej. Rev. 1)</label><input type="text" id="rcRevision" /></div>
-          <div class="field"><label>Subtítulo Empresa</label><input type="text" id="rcCompanySub" /></div>
-          <div class="field"><label>Dirección / Contacto Empresa</label><input type="text" id="rcCompanyContact" /></div>
-          <div class="field"><label>Metros por hoja (gINT)</label><input type="number" step="1" min="4" max="25" id="rcMetersPerPage" value="10" /></div>
-          <div class="field"><label>Operador / Perforador</label><input type="text" id="rcOperator" /></div>
-          <div class="field"><label>Ingeniero / Inspector</label><input type="text" id="rcInspector" /></div>
-          <div class="field"><label>Geólogo</label><input type="text" id="rcGeologist" /></div>
-          <div class="field"><label>Digitalizó</label><input type="text" id="rcDigitizer" /></div>
-          <div class="field"><label>Revisó</label><input type="text" id="rcReviewer" /></div>
-          <div class="field"><label>Aprobó / Director</label><input type="text" id="rcApprover" /></div>
-          <div class="field"><label>Taladro / Equipo de Perforación</label><input type="text" id="rcRig" /></div>
-          <div class="field"><label>Revestimiento (HW / NW)</label><input type="text" id="rcCasing" /></div>
-          <div class="field"><label>Instrumento Topográfico</label><input type="text" id="rcGps" /></div>
-          <div class="field"><label>Fecha Comienzo</label><input type="date" id="rcDateStart" /></div>
-          <div class="field"><label>Fecha Finalización</label><input type="date" id="rcDateEnd" /></div>
-          <div class="field"><label>Abscisa / Tramo</label><input type="text" id="rcAbscissa" /></div>
-          <div class="field"><label>Departamento</label><input type="text" id="rcDept" /></div>
-          <div class="field"><label>Municipio</label><input type="text" id="rcMuni" /></div>
-          <div class="field"><label>Lectura N.A. 6 AM / 6 PM</label><input type="text" id="rcWaterAmPm" placeholder="Ej: 2.40 m / 2.45 m" /></div>
-        </div>
+        <!-- ESTUDIO DE DISEÑO Y VISTA PREVIA EN VIVO (ESTILO gINT OUTPUT PREVIEW) -->
+        <div class="preview-studio">
+          <div>
+            <div class="subtab-bar" id="reportSubtabs">
+              <button type="button" class="subtab-btn active" data-rc-sub="rc-design">1. Diseño y Columnas (gINT)</button>
+              <button type="button" class="subtab-btn" data-rc-sub="rc-staff">2. Personal y Equipo</button>
+              <button type="button" class="subtab-btn" data-rc-sub="rc-brand">3. Logos y Firmas PNG</button>
+            </div>
 
-        <div class="brand-uploads">
-          <div class="upload-box">
-            <strong style="font-size:11px;">Logo Consultor / Empresa</strong>
-            <div id="prevLogoCompany" class="upload-placeholder">Sin logo cargado</div>
-            <div style="display:flex;gap:4px;">
-              <label class="btn btn-xs" style="cursor:pointer;">Cargar <input type="file" id="upLogoCompany" accept="image/*" style="display:none;" /></label>
-              <button type="button" class="btn btn-xs btn-danger" data-clear-img="logo_company_b64">Quitar</button>
+            <div id="rc-design" class="subtab-pane active">
+              <div class="gint-checks">
+                <label><input type="checkbox" id="rcShowElev" checked /> Columna dual Profundidad / Cota</label>
+                <label><input type="checkbox" id="rcShowPhotos" checked /> Columna de Fotografías (gINT)</label>
+                <label><input type="checkbox" id="rcShowWell" checked /> Detalle de Piezómetro / Pozo</label>
+                <label><input type="checkbox" id="rcShowInsitu" checked /> Tabla Ensayos In-Situ Complementarios</label>
+              </div>
+              <div class="form-grid-2">
+                <div class="field"><label>Escala vertical (metros / hoja)</label><input type="number" step="1" min="4" max="25" id="rcMetersPerPage" value="10" /></div>
+                <div class="field"><label>Código Proyecto / Formato</label><input type="text" id="rcProjectCode" /></div>
+                <div class="field"><label>Contrato / Referencia</label><input type="text" id="rcContractRef" /></div>
+                <div class="field"><label>Revisión (ej. Rev. 1)</label><input type="text" id="rcRevision" /></div>
+                <div class="field full"><label>Subtítulo Empresa</label><input type="text" id="rcCompanySub" /></div>
+                <div class="field full"><label>Dirección / Contacto Empresa</label><input type="text" id="rcCompanyContact" /></div>
+                <div class="field"><label>Abscisa / Tramo</label><input type="text" id="rcAbscissa" /></div>
+                <div class="field"><label>Lectura N.A. 6 AM / 6 PM</label><input type="text" id="rcWaterAmPm" placeholder="Ej: 2.40 m / 2.45 m" /></div>
+                <div class="field"><label>Departamento</label><input type="text" id="rcDept" /></div>
+                <div class="field"><label>Municipio</label><input type="text" id="rcMuni" /></div>
+              </div>
+            </div>
+
+            <div id="rc-staff" class="subtab-pane">
+              <div class="form-grid-2">
+                <div class="field"><label>Operador / Perforador</label><input type="text" id="rcOperator" /></div>
+                <div class="field"><label>Ingeniero / Inspector</label><input type="text" id="rcInspector" /></div>
+                <div class="field"><label>Geólogo</label><input type="text" id="rcGeologist" /></div>
+                <div class="field"><label>Digitalizó</label><input type="text" id="rcDigitizer" /></div>
+                <div class="field"><label>Revisó</label><input type="text" id="rcReviewer" /></div>
+                <div class="field"><label>Aprobó / Director</label><input type="text" id="rcApprover" /></div>
+                <div class="field full"><label>Taladro / Equipo de Perforación</label><input type="text" id="rcRig" /></div>
+                <div class="field"><label>Revestimiento (HW / NW)</label><input type="text" id="rcCasing" /></div>
+                <div class="field"><label>Instrumento Topográfico</label><input type="text" id="rcGps" /></div>
+                <div class="field"><label>Fecha Comienzo</label><input type="date" id="rcDateStart" /></div>
+                <div class="field"><label>Fecha Finalización</label><input type="date" id="rcDateEnd" /></div>
+              </div>
+            </div>
+
+            <div id="rc-brand" class="subtab-pane">
+              <div class="brand-uploads">
+                <div class="upload-box">
+                  <strong style="font-size:11px;">Logo Consultor / Empresa</strong>
+                  <div id="prevLogoCompany" class="upload-placeholder">Sin logo cargado</div>
+                  <div style="display:flex;gap:4px;">
+                    <label class="btn btn-xs" style="cursor:pointer;">Cargar <input type="file" id="upLogoCompany" accept="image/*" style="display:none;" /></label>
+                    <button type="button" class="btn btn-xs btn-danger" data-clear-img="logo_company_b64">Quitar</button>
+                  </div>
+                </div>
+                <div class="upload-box">
+                  <strong style="font-size:11px;">Logo Cliente / Concesión</strong>
+                  <div id="prevLogoClient" class="upload-placeholder">Opcional</div>
+                  <div style="display:flex;gap:4px;">
+                    <label class="btn btn-xs" style="cursor:pointer;">Cargar <input type="file" id="upLogoClient" accept="image/*" style="display:none;" /></label>
+                    <button type="button" class="btn btn-xs btn-danger" data-clear-img="logo_client_b64">Quitar</button>
+                  </div>
+                </div>
+                <div class="upload-box">
+                  <strong style="font-size:11px;">Firma Operador / Campo</strong>
+                  <div id="prevSigOperator" class="upload-placeholder">Opcional</div>
+                  <div style="display:flex;gap:4px;">
+                    <label class="btn btn-xs" style="cursor:pointer;">Cargar <input type="file" id="upSigOperator" accept="image/*" style="display:none;" /></label>
+                    <button type="button" class="btn btn-xs btn-danger" data-clear-img="sig_operator_b64">Quitar</button>
+                  </div>
+                </div>
+                <div class="upload-box">
+                  <strong style="font-size:11px;">Firma Revisó</strong>
+                  <div id="prevSigReviewer" class="upload-placeholder">Opcional</div>
+                  <div style="display:flex;gap:4px;">
+                    <label class="btn btn-xs" style="cursor:pointer;">Cargar <input type="file" id="upSigReviewer" accept="image/*" style="display:none;" /></label>
+                    <button type="button" class="btn btn-xs btn-danger" data-clear-img="sig_reviewer_b64">Quitar</button>
+                  </div>
+                </div>
+                <div class="upload-box">
+                  <strong style="font-size:11px;">Firma Aprobó / Director</strong>
+                  <div id="prevSigApprover" class="upload-placeholder">Opcional</div>
+                  <div style="display:flex;gap:4px;">
+                    <label class="btn btn-xs" style="cursor:pointer;">Cargar <input type="file" id="upSigApprover" accept="image/*" style="display:none;" /></label>
+                    <button type="button" class="btn btn-xs btn-danger" data-clear-img="sig_approver_b64">Quitar</button>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
-          <div class="upload-box">
-            <strong style="font-size:11px;">Logo Cliente / Concesión</strong>
-            <div id="prevLogoClient" class="upload-placeholder">Opcional</div>
-            <div style="display:flex;gap:4px;">
-              <label class="btn btn-xs" style="cursor:pointer;">Cargar <input type="file" id="upLogoClient" accept="image/*" style="display:none;" /></label>
-              <button type="button" class="btn btn-xs btn-danger" data-clear-img="logo_client_b64">Quitar</button>
+
+          <div class="preview-sticky">
+            <div class="preview-toolbar">
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <strong style="font-size:11.5px;">Vista Previa:</strong>
+                <select id="previewBoreholeSelect" style="width:140px;"></select>
+                <button type="button" class="btn btn-xs" id="btnPrevPage" title="Hoja anterior">◀</button>
+                <span class="status-pill" id="previewPageBadge">Hoja 1 / 1</span>
+                <button type="button" class="btn btn-xs" id="btnNextPage" title="Hoja siguiente">▶</button>
+              </div>
+              <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+                <select id="previewModeSelect" style="width:155px;">
+                  <option value="svg">Vista Vectorial Instantánea</option>
+                  <option value="pdf">Vista PDF Real (Exacta)</option>
+                </select>
+                <button type="button" class="btn btn-xs btn-primary" id="btnRefreshPreview">Actualizar</button>
+                <button type="button" class="btn btn-xs btn-accent" id="btnPreviewDownloadPdf">PDF Sondeo</button>
+              </div>
             </div>
-          </div>
-          <div class="upload-box">
-            <strong style="font-size:11px;">Firma Operador / Campo</strong>
-            <div id="prevSigOperator" class="upload-placeholder">Opcional</div>
-            <div style="display:flex;gap:4px;">
-              <label class="btn btn-xs" style="cursor:pointer;">Cargar <input type="file" id="upSigOperator" accept="image/*" style="display:none;" /></label>
-              <button type="button" class="btn btn-xs btn-danger" data-clear-img="sig_operator_b64">Quitar</button>
-            </div>
-          </div>
-          <div class="upload-box">
-            <strong style="font-size:11px;">Firma Revisó</strong>
-            <div id="prevSigReviewer" class="upload-placeholder">Opcional</div>
-            <div style="display:flex;gap:4px;">
-              <label class="btn btn-xs" style="cursor:pointer;">Cargar <input type="file" id="upSigReviewer" accept="image/*" style="display:none;" /></label>
-              <button type="button" class="btn btn-xs btn-danger" data-clear-img="sig_reviewer_b64">Quitar</button>
-            </div>
-          </div>
-          <div class="upload-box">
-            <strong style="font-size:11px;">Firma Aprobó / Director</strong>
-            <div id="prevSigApprover" class="upload-placeholder">Opcional</div>
-            <div style="display:flex;gap:4px;">
-              <label class="btn btn-xs" style="cursor:pointer;">Cargar <input type="file" id="upSigApprover" accept="image/*" style="display:none;" /></label>
-              <button type="button" class="btn btn-xs btn-danger" data-clear-img="sig_approver_b64">Quitar</button>
+            <div class="preview-stage" id="templatePreviewStage">
+              <div id="templatePreviewSvgHost" style="width:100%;"></div>
+              <iframe id="templatePreviewPdfFrame" class="preview-pdf-frame" title="Vista Previa PDF de Registro"></iframe>
             </div>
           </div>
         </div>
@@ -526,7 +752,7 @@
           <div class="export-card">
             <span class="export-code">PDF · PLANTILLA ACTIVA</span>
             <h4>Registros de Perforación (.PDF)</h4>
-            <p>Genera el registro completo con la plantilla seleccionada (gINT Tabloide, Campo Vertical o Apique INV E-101), logos, fotos y cuadro de firmas.</p>
+            <p>Genera el registro completo con la plantilla seleccionada (gINT Suelo/Roca, gINT Pozo/Piezómetro, Campo Vertical o Apique INV E-101), logos, fotos y firmas.</p>
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
               <button type="button" class="btn btn-primary" data-export-fmt="pdf_logs">Campaña Completa .PDF</button>
               <button type="button" class="btn" id="btnExportActiveBhPdf">Solo Sondeo Activo</button>
@@ -600,7 +826,7 @@
   <div class="modal-backdrop" id="helpModal" style="display:none;">
     <div class="modal">
       <div class="modal-header">
-        <h3>Centro de Ayuda y Referencia Geotécnica — Logs v1.3.0</h3>
+        <h3>Centro de Ayuda y Referencia Geotécnica — Benchline Logs v1.4.0</h3>
         <button type="button" class="btn btn-xs" id="btnCloseHelp">Cerrar</button>
       </div>
       <div class="modal-body">

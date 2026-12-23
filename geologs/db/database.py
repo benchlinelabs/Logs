@@ -11,7 +11,7 @@ from typing import Any
 from geologs.core.geodesy import latlon_to_planar
 
 DEFAULT_REPORT_CONFIG: dict[str, Any] = {
-    "template_style": "gint_tabloid",  # gint_tabloid | campo_vertical | apique_inv101
+    "template_style": "gint_tabloid",  # gint_tabloid | gint_piezo | campo_vertical | apique_inv101
     "project_code": "GEO-2026-001",
     "contract_ref": "",
     "revision": "Rev. 0",
@@ -43,6 +43,10 @@ DEFAULT_REPORT_CONFIG: dict[str, Any] = {
     "department": "Cundinamarca",
     "municipality": "Bogotá D.C.",
     "meters_per_page": 10.0,
+    "show_elevation_col": True,
+    "show_photos_col": True,
+    "show_well_col": True,
+    "show_insitu_table": True,
 }
 
 
@@ -109,6 +113,8 @@ class LogsDatabase:
                     spt_tests_json TEXT DEFAULT '[]',
                     samples_json TEXT DEFAULT '[]',
                     photos_json TEXT DEFAULT '[]',
+                    insitu_tests_json TEXT DEFAULT '[]',
+                    well_construction_json TEXT DEFAULT '[]',
                     FOREIGN KEY(project_id) REFERENCES projects(id) ON DELETE CASCADE
                 );
                 CREATE TABLE IF NOT EXISTS lab_orders (
@@ -131,10 +137,15 @@ class LogsDatabase:
                 );
                 """
             )
-            # Migración segura para bases de datos anteriores a v1.3.0
+            # Migración segura para bases de datos anteriores a v1.3.0 / v1.4.0
             cols = {r["name"] for r in conn.execute("PRAGMA table_info(projects)").fetchall()}
             if "report_config_json" not in cols:
                 conn.execute("ALTER TABLE projects ADD COLUMN report_config_json TEXT DEFAULT '{}'")
+            bh_cols = {r["name"] for r in conn.execute("PRAGMA table_info(boreholes)").fetchall()}
+            if "insitu_tests_json" not in bh_cols:
+                conn.execute("ALTER TABLE boreholes ADD COLUMN insitu_tests_json TEXT DEFAULT '[]'")
+            if "well_construction_json" not in bh_cols:
+                conn.execute("ALTER TABLE boreholes ADD COLUMN well_construction_json TEXT DEFAULT '[]'")
 
     def count_projects(self) -> int:
         with self._connect() as conn:
@@ -178,6 +189,8 @@ class LogsDatabase:
                 d["spt_tests"] = json.loads(d.pop("spt_tests_json") or "[]")
                 d["samples"] = json.loads(d.pop("samples_json") or "[]")
                 d["photos"] = json.loads(d.pop("photos_json") or "[]")
+                d["insitu_tests"] = json.loads(d.pop("insitu_tests_json", "[]") or "[]")
+                d["well_construction"] = json.loads(d.pop("well_construction_json", "[]") or "[]")
                 out_bhs.append(d)
             proj["boreholes"] = out_bhs
             orders = conn.execute("SELECT * FROM lab_orders WHERE project_id = ? ORDER BY id DESC", (project_id,)).fetchall()
@@ -290,8 +303,8 @@ class LogsDatabase:
                 project_id, name, drilling_method, diameter_mm, hammer_efficiency_pct,
                 sampler_has_liner, elevation_m, depth_total_m, lat, lon, easting, northing,
                 drilling_date, operator, observations, strata_json, water_levels_json,
-                spt_tests_json, samples_json, photos_json
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                spt_tests_json, samples_json, photos_json, insitu_tests_json, well_construction_json
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 project_id,
@@ -314,6 +327,8 @@ class LogsDatabase:
                 json.dumps(bh.get("spt_tests") or [], ensure_ascii=False),
                 json.dumps(bh.get("samples") or [], ensure_ascii=False),
                 json.dumps(bh.get("photos") or [], ensure_ascii=False),
+                json.dumps(bh.get("insitu_tests") or [], ensure_ascii=False),
+                json.dumps(bh.get("well_construction") or [], ensure_ascii=False),
             ),
         )
         return int(cur.lastrowid)
@@ -337,7 +352,8 @@ class LogsDatabase:
                     SET name=?, drilling_method=?, diameter_mm=?, hammer_efficiency_pct=?,
                         sampler_has_liner=?, elevation_m=?, depth_total_m=?, lat=?, lon=?,
                         easting=?, northing=?, drilling_date=?, operator=?, observations=?,
-                        strata_json=?, water_levels_json=?, spt_tests_json=?, samples_json=?, photos_json=?
+                        strata_json=?, water_levels_json=?, spt_tests_json=?, samples_json=?, photos_json=?,
+                        insitu_tests_json=?, well_construction_json=?
                     WHERE id=? AND project_id=?
                     """,
                     (
@@ -360,6 +376,8 @@ class LogsDatabase:
                         json.dumps(bh.get("spt_tests") or [], ensure_ascii=False),
                         json.dumps(bh.get("samples") or [], ensure_ascii=False),
                         json.dumps(bh.get("photos") or [], ensure_ascii=False),
+                        json.dumps(bh.get("insitu_tests") or [], ensure_ascii=False),
+                        json.dumps(bh.get("well_construction") or [], ensure_ascii=False),
                         int(bh_id),
                         project_id,
                     ),

@@ -20,6 +20,7 @@ from fpdf import FPDF, XPos, YPos
 from PIL import Image
 
 from geologs.core.lithology import resolve_lithology
+from geologs.engine.insitu import analyze_insitu_tests
 from geologs.exports.export_lab_order import decode_data_uri_image
 
 
@@ -291,17 +292,113 @@ def _draw_sample_symbol_pdf(pdf: FPDF, x: float, y: float, w: float, h: float, s
         pdf.line(bx + bw, y, bx, y + bh)
 
 
+def _draw_well_construction_pdf(
+    pdf: FPDF,
+    x: float,
+    y_body: float,
+    w: float,
+    z_top: float,
+    z_bot: float,
+    z_to_y,
+    intervals: list[dict[str, Any]],
+) -> None:
+    """Dibuja columna gráfica estilo Bentley gINT de construcción de pozo / piezómetro Casagrande."""
+    if not intervals:
+        pdf.set_xy(x + 1.0, y_body + 10.0)
+        pdf.set_font("Helvetica", "I", 5.8)
+        pdf.set_text_color(120, 132, 146)
+        pdf.multi_cell(w - 2.0, 3.2, "Sin instalacion de pozo o piezometro registrada.", align="C")
+        pdf.set_text_color(17, 24, 39)
+        return
+
+    cx = x + w * 0.5
+    ann_w = min(w - 4.0, 18.0)
+    ann_x = cx - ann_w * 0.5
+    pipe_w = ann_w * 0.36
+    pipe_x = cx - pipe_w * 0.5
+
+    for iv in sorted(intervals, key=lambda r: float(r.get("depth_from_m", 0))):
+        d0 = float(iv.get("depth_from_m", 0.0))
+        d1 = float(iv.get("depth_to_m", d0 + 1.0))
+        if d1 <= z_top or d0 >= z_bot:
+            continue
+        y0 = z_to_y(max(d0, z_top))
+        y1 = z_to_y(min(d1, z_bot))
+        sh = max(1.6, y1 - y0)
+
+        bf = str(iv.get("backfill_type") or "cement_grout").lower()
+        pt = str(iv.get("pipe_type") or "blank_pvc").lower()
+
+        # 1. Relleno anular (izquierda y derecha de la tubería)
+        if bf == "bentonite_seal":
+            pdf.set_fill_color(205, 224, 212)
+        elif bf in ("silica_sand", "gravel_pack"):
+            pdf.set_fill_color(248, 232, 194)
+        elif bf == "native_backfill":
+            pdf.set_fill_color(228, 219, 206)
+        else:
+            pdf.set_fill_color(218, 224, 232)
+        pdf.set_draw_color(71, 85, 105)
+        pdf.set_line_width(0.18)
+        pdf.rect(ann_x, y0, ann_w, sh, style="FD")
+
+        # Textura del espacio anular
+        pdf.set_draw_color(95, 108, 124)
+        pdf.set_line_width(0.14)
+        if bf == "bentonite_seal":
+            yy = y0 + 1.8
+            while yy < y1 - 1.0:
+                pdf.ellipse(ann_x + 1.3, yy - 0.6, 1.3, 1.2)
+                pdf.ellipse(ann_x + ann_w - 2.6, yy - 0.6, 1.3, 1.2)
+                yy += 2.6
+        elif bf in ("silica_sand", "gravel_pack"):
+            yy = y0 + 1.3
+            while yy < y1 - 0.6:
+                for ox in (1.2, 2.8, ann_w - 2.8, ann_w - 1.4):
+                    pdf.line(ann_x + ox, yy, ann_x + ox + 0.35, yy)
+                yy += 1.9
+        else:
+            # Lechada de cemento (diagonales)
+            yy = y0 + 1.5
+            while yy < y1 - 0.5:
+                pdf.line(ann_x, yy, pipe_x, min(y1, yy + 2.0))
+                pdf.line(pipe_x + pipe_w, yy, ann_x + ann_w, min(y1, yy + 2.0))
+                yy += 2.6
+
+        # 2. Tubería central (ciega PVC, ranurada o punta piezométrica)
+        if pt != "none":
+            pdf.set_fill_color(255, 255, 255)
+            pdf.set_draw_color(20, 52, 82)
+            pdf.set_line_width(0.32)
+            pdf.rect(pipe_x, y0, pipe_w, sh, style="FD")
+            if pt in ("screen_slotted", "piezo_tip"):
+                pdf.set_draw_color(2, 132, 199)
+                pdf.set_line_width(0.22)
+                yy = y0 + 1.2
+                while yy < y1 - 0.6:
+                    pdf.line(pipe_x + 0.5, yy, pipe_x + pipe_w - 0.5, yy)
+                    yy += 1.4
+                if pt == "piezo_tip" and d1 <= z_bot:
+                    pdf.set_fill_color(20, 52, 82)
+                    pdf.rect(pipe_x - 0.3, y1 - 1.6, pipe_w + 0.6, 1.6, style="F")
+    pdf.set_draw_color(30, 41, 59)
+    pdf.set_line_width(0.2)
+
+
 # ==============================================================================
-# PLANTILLA 1: gINT TABLOIDE SUELO/ROCA (17" x 11" APAISADO, MULTIPÁGINA)
+# PLANTILLA 1 & 2: gINT TABLOIDE SUELO/ROCA Y POZO/PIEZÓMETRO (17" x 11")
 # ==============================================================================
 
 def _export_gint_tabloid_pdf(
     project: dict[str, Any],
     analyses: dict[str, dict[str, Any]],
     boreholes: list[dict[str, Any]],
+    piezo_mode: bool = False,
 ) -> bytes:
     cfg = project.get("report_config") or {}
     m_per_page = max(4.0, min(25.0, float(cfg.get("meters_per_page") or 10.0)))
+    show_elev = bool(cfg.get("show_elevation_col", True))
+    show_photos = bool(cfg.get("show_photos_col", True)) and not piezo_mode
 
     # Tabloide apaisado 431.8 x 279.4 mm
     page_w, page_h = 431.8, 279.4
@@ -312,25 +409,46 @@ def _export_gint_tabloid_pdf(
     pdf = FPDF(orientation="L", unit="mm", format=(page_h, page_w))
     pdf.set_auto_page_break(auto=False)
 
-    # Definición exacta de columnas (suma = 415.8 mm)
-    cols = [
-        ("prof_l", "PROF.\n(m)", 13.0),
-        ("recup", "RECUP.\n(%)", 12.0),
-        ("m_sym", "TIPO\nMUESTRA", 13.5),
-        ("m_num", "MUESTRA\nNo.", 13.5),
-        ("golpes", "GOLPES\n(N)", 19.0),
-        ("sist", "SIST. /\nDIÁM.", 13.0),
-        ("rqd", "RQD\n(%)", 15.5),
-        ("rev", "REV.\nTUB.", 11.5),
-        ("uscs", "U.S.C.S.", 14.0),
-        ("lito", "LITOLOGÍA", 15.5),
-        ("desc", "DESCRIPCIÓN ESTRATIGRÁFICA", 75.5),
-        ("prof_r", "PROF.\n(m)", 11.0),
-        ("graph", "GRÁFICO: N / N60 / LP–w–LL (%)", 56.0),
-        ("lab", "ENSAYOS DE\nLABORATORIO", 43.0),
-        ("fotos", "REGISTRO FOTOGRÁFICO\n(CAJAS / MUESTRAS)", 52.0),
-        ("obs", "OBSERVACIONES /\nNIVEL DE AGUA", 37.8),
-    ]
+    # Definición dinámica de columnas estilo gINT Report Design (suma exacta = 415.8 mm)
+    if piezo_mode:
+        cols = [
+            ("prof_l", "PROF. / COTA\n(m)" if show_elev else "PROF.\n(m)", 18.0 if show_elev else 13.0),
+            ("recup", "RECUP.\n(%)", 11.5),
+            ("m_sym", "TIPO\nMUESTRA", 13.5),
+            ("m_num", "MUESTRA\nNo.", 13.5),
+            ("golpes", "GOLPES\n(N)", 18.5),
+            ("rqd", "RQD\n(%)", 14.5),
+            ("uscs", "U.S.C.S.", 13.5),
+            ("lito", "LITOLOGIA", 15.0),
+            ("desc", "DESCRIPCION ESTRATIGRAFICA", 70.5 if show_elev else 75.5),
+            ("prof_r", "PROF.\n(m)", 10.5),
+            ("graph", "GRAFICO: N / N60 / LP-w-LL (%)", 50.0),
+            ("lab", "LABORATORIO /\nIN-SITU", 42.0),
+            ("well", "CONSTRUCCION\nPOZO / PIEZO", 28.0),
+            ("well_desc", "DETALLE DE INSTALACION,\nSELLOS Y FILTROS", 60.0),
+            ("obs", "OBSERVACIONES /\nNIVEL DE AGUA", 36.8),
+        ]
+    else:
+        desc_w = (70.5 if show_elev else 75.5) + (0.0 if show_photos else 52.0)
+        cols = [
+            ("prof_l", "PROF. / COTA\n(m)" if show_elev else "PROF.\n(m)", 18.0 if show_elev else 13.0),
+            ("recup", "RECUP.\n(%)", 12.0),
+            ("m_sym", "TIPO\nMUESTRA", 13.5),
+            ("m_num", "MUESTRA\nNo.", 13.5),
+            ("golpes", "GOLPES\n(N)", 19.0),
+            ("sist", "SIST. /\nDIAM.", 13.0),
+            ("rqd", "RQD\n(%)", 15.5),
+            ("rev", "REV.\nTUB.", 11.5),
+            ("uscs", "U.S.C.S.", 14.0),
+            ("lito", "LITOLOGIA", 15.5),
+            ("desc", "DESCRIPCION ESTRATIGRAFICA", desc_w),
+            ("prof_r", "PROF.\n(m)", 11.0),
+            ("graph", "GRAFICO: N / N60 / LP-w-LL (%)", 56.0),
+            ("lab", "LABORATORIO /\nIN-SITU", 43.0),
+        ]
+        if show_photos:
+            cols.append(("fotos", "REGISTRO FOTOGRAFICO\n(CAJAS / MUESTRAS)", 52.0))
+        cols.append(("obs", "OBSERVACIONES /\nNIVEL DE AGUA", 37.8))
     col_x: dict[str, tuple[float, float]] = {}
     cx = m
     for key, _, cw in cols:
@@ -529,8 +647,11 @@ def _export_gint_tabloid_pdf(
                 pdf.line(x_pl + w_pl - tick_l, yy, x_pl + w_pl, yy)
                 pdf.line(x_pr, yy, x_pr + tick_l, yy)
                 if is_major and z_cur > z_top + 1e-6 and z_cur < z_bot - 1e-6:
-                    pdf.set_xy(x_pl + 0.5, yy - 1.8)
-                    pdf.cell(w_pl - 4.0, 3.5, f"{z_cur:.1f}", align="R")
+                    pdf.set_xy(x_pl + 0.4, yy - 1.8)
+                    lbl_pl = f"{z_cur:.1f}/{elev_top - z_cur:.1f}" if show_elev else f"{z_cur:.1f}"
+                    pdf.set_font("Helvetica", "", 5.1 if show_elev else 6.2)
+                    pdf.cell(w_pl - 3.6, 3.5, lbl_pl, align="R")
+                    pdf.set_font("Helvetica", "", 6.2)
                     pdf.set_xy(x_pr + 3.2, yy - 1.8)
                     pdf.cell(w_pr - 3.5, 3.5, f"{z_cur:.1f}", align="L")
                 z_cur = round(z_cur + 0.2, 2)
@@ -541,7 +662,7 @@ def _export_gint_tabloid_pdf(
             x_uscs, w_uscs = col_x["uscs"]
             x_lito, w_lito = col_x["lito"]
             x_desc, w_desc = col_x["desc"]
-            x_rev, w_rev = col_x["rev"]
+            x_rev, w_rev = col_x.get("rev", (0.0, 0.0))
 
             for st in sorted(bh.get("strata") or [], key=lambda r: float(r.get("depth_from_m", 0))):
                 d0 = float(st.get("depth_from_m", 0))
@@ -583,9 +704,10 @@ def _export_gint_tabloid_pdf(
             # Revestimiento a lo largo de columna
             if z_top < depth_tot:
                 y_end_bh = z_to_y(min(depth_tot, z_bot))
-                pdf.set_xy(x_rev + 0.5, y_body + 4.0)
-                pdf.set_font("Helvetica", "", 6.0)
-                pdf.multi_cell(w_rev - 1.0, 3.2, _pdf_safe(cfg.get("casing_type", "HW/NW")), align="C")
+                if w_rev > 0:
+                    pdf.set_xy(x_rev + 0.5, y_body + 4.0)
+                    pdf.set_font("Helvetica", "", 6.0)
+                    pdf.multi_cell(w_rev - 1.0, 3.2, _pdf_safe(cfg.get("casing_type", "HW/NW")), align="C")
                 if depth_tot <= z_bot:
                     pdf.set_fill_color(241, 245, 249)
                     pdf.rect(x_desc, y_end_bh, w_desc, 5.5, style="FD")
@@ -616,7 +738,7 @@ def _export_gint_tabloid_pdf(
             x_msym, w_msym = col_x["m_sym"]
             x_mnum, w_mnum = col_x["m_num"]
             x_golp, w_golp = col_x["golpes"]
-            x_sist, w_sist = col_x["sist"]
+            x_sist, w_sist = col_x.get("sist", (0.0, 0.0))
             x_rqd, w_rqd = col_x["rqd"]
             x_lab, w_lab = col_x["lab"]
 
@@ -652,9 +774,10 @@ def _export_gint_tabloid_pdf(
                 pdf.cell(w_golp, 3.6, _pdf_safe(f"{n_str} ({n_disp})"), align="C")
 
                 # Sistema / Diámetro
-                pdf.set_xy(x_sist, yy - 1.8)
-                pdf.set_font("Helvetica", "", 5.8)
-                pdf.cell(w_sist, 3.6, "NQ" if is_rock else "SPT", align="C")
+                if w_sist > 0:
+                    pdf.set_xy(x_sist, yy - 1.8)
+                    pdf.set_font("Helvetica", "", 5.8)
+                    pdf.cell(w_sist, 3.6, "NQ" if is_rock else "SPT", align="C")
 
                 # Mini barra RQD %
                 rqd_v = rt.get("rqd_pct")
@@ -699,37 +822,89 @@ def _export_gint_tabloid_pdf(
                     pdf.set_font("Helvetica", "B", 6.0)
                     pdf.cell(w_mnum, 3.5, _pdf_safe(smp.get("code", "SH")), align="C")
 
+            # Ensayos In-Situ Complementarios (CPTu, Veleta, DCP, Lefranc, PMT, Is50) inline en columna Lab/In-Situ
+            insitu_rows = an.get("insitu_tests") or analyze_insitu_tests(bh.get("insitu_tests"))
+            for isr in insitu_rows:
+                iz = float(isr.get("depth_m", 0.0))
+                if not (z_top <= iz <= z_bot):
+                    continue
+                iy = z_to_y(iz)
+                pdf.set_text_color(13, 79, 67)
+                pdf.set_xy(x_lab + 1.0, max(y_body + 0.6, iy - 2.4))
+                pdf.set_font("Helvetica", "B", 5.5)
+                tag_txt = f"[{isr['short']}] {isr['primary_reading']} | {isr['derived_summary']}"
+                pdf.multi_cell(w_lab - 2.0, 2.7, _pdf_safe(tag_txt[:68]))
+                pdf.set_text_color(17, 24, 39)
+
             # 4. Gráfico compuesto gINT alineado
             x_g, w_g = col_x["graph"]
             g_png = _render_gint_combined_plot_png(bh, an, z_top, z_bot, w_g - 0.6, h_body - 0.6)
             pdf.image(io.BytesIO(g_png), x=x_g + 0.3, y=y_body + 0.3, w=w_g - 0.6, h=h_body - 0.6)
 
-            # 5. Registro Fotográfico embebido por ventana de profundidad
-            x_ph, w_ph = col_x["fotos"]
-            page_photos = [
-                ph for ph in (bh.get("photos") or [])
-                if z_top - 0.1 <= float(ph.get("depth_m", 0.0)) < z_bot
-            ]
-            if page_photos:
-                slot_h = min(46.0, (h_body - 6.0) / max(len(page_photos), 1))
-                for idx_p, ph in enumerate(page_photos[:4]):
-                    py = y_body + 3.0 + idx_p * slot_h
-                    pdf.set_draw_color(180, 190, 202)
-                    pdf.rect(x_ph + 1.5, py, w_ph - 3.0, slot_h - 3.0)
-                    _place_img_fit(pdf, ph.get("data_uri"), x_ph + 2.2, py + 0.8, w_ph - 4.4, slot_h - 9.5)
-                    pdf.set_xy(x_ph + 1.8, py + slot_h - 8.4)
-                    pdf.set_font("Helvetica", "B", 5.6)
-                    pdf.cell(w_ph - 3.6, 3.2, _pdf_safe(f"CAJA: {str(ph.get('title', ''))[:32]}"), align="C", new_x=XPos.LEFT, new_y=YPos.NEXT)
-                    pdf.set_x(x_ph + 1.8)
-                    pdf.set_font("Helvetica", "", 5.5)
-                    pdf.cell(w_ph - 3.6, 2.8, _pdf_safe(f"Prof. ref: {float(ph.get('depth_m', 0)):.2f} m"), align="C")
-                pdf.set_draw_color(30, 41, 59)
-            else:
-                pdf.set_xy(x_ph + 2, y_body + 10)
-                pdf.set_font("Helvetica", "I", 6.2)
-                pdf.set_text_color(120, 132, 146)
-                pdf.multi_cell(w_ph - 4, 3.5, "Sin fotografias registradas en este intervalo de profundidad.", align="C")
-                pdf.set_text_color(17, 24, 39)
+            # 5. Columna Piezómetro / Pozo (gint_piezo) o Registro Fotográfico embebido (gint_tabloid)
+            if piezo_mode and "well" in col_x:
+                x_wl, w_wl = col_x["well"]
+                x_wd, w_wd = col_x["well_desc"]
+                w_intervals = bh.get("well_construction") or []
+                _draw_well_construction_pdf(pdf, x_wl, y_body, w_wl, z_top, z_bot, z_to_y, w_intervals)
+                pipe_labels = {
+                    "blank_pvc": "Tuberia ciega PVC",
+                    "screen_slotted": "Filtro ranurado PVC",
+                    "piezo_tip": "Punta piezometro Casagrande",
+                    "steel_casing": "Revestimiento acero",
+                    "none": "Sin tuberia",
+                }
+                bf_labels = {
+                    "cement_grout": "Lechada de cemento",
+                    "bentonite_seal": "Sello de bentonita",
+                    "silica_sand": "Empaque arena silice",
+                    "gravel_pack": "Empaque de grava",
+                    "native_backfill": "Material propio",
+                }
+                for iv in sorted(w_intervals, key=lambda r: float(r.get("depth_from_m", 0))):
+                    d0, d1 = float(iv.get("depth_from_m", 0)), float(iv.get("depth_to_m", 0))
+                    if d1 <= z_top or d0 >= z_bot:
+                        continue
+                    y0, y1 = z_to_y(max(d0, z_top)), z_to_y(min(d1, z_bot))
+                    pdf.line(x_wd, y1, x_wd + w_wd, y1)
+                    if y1 - y0 >= 4.5:
+                        p_lbl = pipe_labels.get(str(iv.get("pipe_type", "")).lower(), "PVC")
+                        b_lbl = bf_labels.get(str(iv.get("backfill_type", "")).lower(), "Sello")
+                        diam = iv.get("diameter_mm")
+                        d_txt = f" (D={float(diam):.0f}mm)" if diam else ""
+                        pdf.set_xy(x_wd + 1.5, y0 + 0.8)
+                        pdf.set_font("Helvetica", "B", 6.0)
+                        pdf.cell(w_wd - 3.0, 3.0, _pdf_safe(f"{d0:.2f}-{d1:.2f} m: {p_lbl}{d_txt}"), new_x=XPos.LEFT, new_y=YPos.NEXT)
+                        pdf.set_x(x_wd + 1.5)
+                        pdf.set_font("Helvetica", "", 5.8)
+                        note_s = f"Anular: {b_lbl}. {iv.get('note', '')}".strip()
+                        pdf.multi_cell(w_wd - 3.0, 2.8, _pdf_safe(note_s[:130]))
+            elif "fotos" in col_x:
+                x_ph, w_ph = col_x["fotos"]
+                page_photos = [
+                    ph for ph in (bh.get("photos") or [])
+                    if z_top - 0.1 <= float(ph.get("depth_m", 0.0)) < z_bot
+                ]
+                if page_photos:
+                    slot_h = min(46.0, (h_body - 6.0) / max(len(page_photos), 1))
+                    for idx_p, ph in enumerate(page_photos[:4]):
+                        py = y_body + 3.0 + idx_p * slot_h
+                        pdf.set_draw_color(180, 190, 202)
+                        pdf.rect(x_ph + 1.5, py, w_ph - 3.0, slot_h - 3.0)
+                        _place_img_fit(pdf, ph.get("data_uri"), x_ph + 2.2, py + 0.8, w_ph - 4.4, slot_h - 9.5)
+                        pdf.set_xy(x_ph + 1.8, py + slot_h - 8.4)
+                        pdf.set_font("Helvetica", "B", 5.6)
+                        pdf.cell(w_ph - 3.6, 3.2, _pdf_safe(f"CAJA: {str(ph.get('title', ''))[:32]}"), align="C", new_x=XPos.LEFT, new_y=YPos.NEXT)
+                        pdf.set_x(x_ph + 1.8)
+                        pdf.set_font("Helvetica", "", 5.5)
+                        pdf.cell(w_ph - 3.6, 2.8, _pdf_safe(f"Prof. ref: {float(ph.get('depth_m', 0)):.2f} m"), align="C")
+                    pdf.set_draw_color(30, 41, 59)
+                else:
+                    pdf.set_xy(x_ph + 2, y_body + 10)
+                    pdf.set_font("Helvetica", "I", 6.2)
+                    pdf.set_text_color(120, 132, 146)
+                    pdf.multi_cell(w_ph - 4, 3.5, "Sin fotografias registradas en este intervalo de profundidad.", align="C")
+                    pdf.set_text_color(17, 24, 39)
 
             # 6. Observaciones / Nivel de Agua
             x_ob, w_ob = col_x["obs"]
@@ -874,11 +1049,11 @@ def _export_campo_vertical_pdf(
         pdf.set_text_color(17, 24, 39)
         pdf.set_xy(m + w_l, y + 2.5)
         pdf.set_font("Helvetica", "B", 10.0)
-        pdf.cell(w_c, 5.2, "REGISTRO DE PERFORACION DE CAMPO", align="C", ln=2)
+        pdf.cell(w_c, 5.2, "REGISTRO DE PERFORACION DE CAMPO", align="C", new_x=XPos.LEFT, new_y=YPos.NEXT)
         pdf.set_x(m + w_l)
         pdf.set_font("Helvetica", "", 7.5)
         pdf.set_text_color(71, 85, 105)
-        pdf.cell(w_c, 4.2, "INVESTIGACION DEL SUBSUELO - SPT (INV E-111-22 / ASTM D1586)", align="C", ln=2)
+        pdf.cell(w_c, 4.2, "INVESTIGACION DEL SUBSUELO - SPT (INV E-111-22 / ASTM D1586)", align="C", new_x=XPos.LEFT, new_y=YPos.NEXT)
         pdf.set_x(m + w_l)
         pdf.set_font("Helvetica", "B", 7.8)
         pdf.set_text_color(20, 52, 82)
@@ -890,13 +1065,13 @@ def _export_campo_vertical_pdf(
         pdf.set_text_color(17, 24, 39)
         pdf.set_font("Helvetica", "B", 7.0)
         pdf.set_xy(xr + 1.5, y + (10.2 if has_cl else 2.8))
-        pdf.cell(w_r - 3, 3.8, _pdf_safe(f"CODIGO: {cfg.get('project_code', '')}"), ln=2)
+        pdf.cell(w_r - 3, 3.8, _pdf_safe(f"CODIGO: {cfg.get('project_code', '')}"), new_x=XPos.LEFT, new_y=YPos.NEXT)
         pdf.set_font("Helvetica", "", 6.8)
         pdf.set_x(xr + 1.5)
-        pdf.cell(w_r - 3, 3.6, _pdf_safe(f"Fecha: {bh.get('drilling_date') or cfg.get('date_start', '')}"), ln=2)
+        pdf.cell(w_r - 3, 3.6, _pdf_safe(f"Fecha: {bh.get('drilling_date') or cfg.get('date_start', '')}"), new_x=XPos.LEFT, new_y=YPos.NEXT)
         if not has_cl:
             pdf.set_x(xr + 1.5)
-            pdf.cell(w_r - 3, 3.6, _pdf_safe(f"Rev.: {cfg.get('revision', 'Rev. 0')}"), ln=2)
+            pdf.cell(w_r - 3, 3.6, _pdf_safe(f"Rev.: {cfg.get('revision', 'Rev. 0')}"), new_x=XPos.LEFT, new_y=YPos.NEXT)
 
         # Ficha Técnica de Campo
         y += h_top
@@ -921,37 +1096,44 @@ def _export_campo_vertical_pdf(
             pdf.cell(pw - 129, 4.9, _pdf_safe(str(v2)[:40]), border=1)
             y += 4.9
 
-        pdf.set_xy(m, y + 1.5)
-        # Gráfica compuesta alta resolución ajustada para mantener hoja única con firmas
+        insitu_rows = an.get("insitu_tests") or analyze_insitu_tests(bh.get("insitu_tests"))
+        has_insitu = bool(insitu_rows) and bool(cfg.get("show_insitu_table", True))
+        pdf.set_xy(m, y + 1.2)
+        # Gráfica compuesta alta resolución ajustada para mantener hoja única con tabla In-Situ y firmas
         chart_bytes = _render_borehole_mpl_png(bh, an)
-        pdf.image(io.BytesIO(chart_bytes), x=m + 14.0, y=pdf.get_y(), w=pw - 28.0)
-        pdf.set_y(pdf.get_y() + 85.0)
+        if has_insitu:
+            pdf.image(io.BytesIO(chart_bytes), x=m + 27.0, y=pdf.get_y(), w=pw - 54.0)
+            pdf.set_y(pdf.get_y() + 72.5)
+        else:
+            pdf.image(io.BytesIO(chart_bytes), x=m + 14.0, y=pdf.get_y(), w=pw - 28.0)
+            pdf.set_y(pdf.get_y() + 85.0)
 
         # Tabla 1: Registro Estratos + Muestras
-        pdf.set_font("Helvetica", "B", 8.0)
+        pdf.set_font("Helvetica", "B", 7.8)
         pdf.set_fill_color(20, 52, 82)
         pdf.set_text_color(255, 255, 255)
-        pdf.cell(pw, 5.4, "1. PERFIL ESTRATIGRAFICO Y DESCRIPCION LITOLOGICA", border=1, ln=1, fill=True)
+        pdf.cell(pw, 5.0, "1. PERFIL ESTRATIGRAFICO Y DESCRIPCION LITOLOGICA", border=1, new_x=XPos.LMARGIN, new_y=YPos.NEXT, fill=True)
         pdf.set_text_color(17, 24, 39)
         pdf.set_fill_color(236, 241, 247)
-        pdf.set_font("Helvetica", "B", 7.2)
+        pdf.set_font("Helvetica", "B", 7.0)
         for txt, wc in [("De (m)", 16), ("A (m)", 16), ("USCS", 18), ("Revest.", 18), ("Descripcion del Material y Observaciones", pw - 68)]:
-            pdf.cell(wc, 5.0, txt, border=1, align="C", fill=True)
+            pdf.cell(wc, 4.6, txt, border=1, align="C", fill=True)
         pdf.ln()
-        pdf.set_font("Helvetica", "", 7.0)
+        pdf.set_font("Helvetica", "", 6.8)
+        r_h1 = 4.2 if has_insitu else 4.8
         for st in bh.get("strata") or []:
-            pdf.cell(16, 4.8, f"{float(st.get('depth_from_m', 0)):.2f}", border=1, align="R")
-            pdf.cell(16, 4.8, f"{float(st.get('depth_to_m', 0)):.2f}", border=1, align="R")
-            pdf.cell(18, 4.8, _pdf_safe(st.get("uscs", "")), border=1, align="C")
-            pdf.cell(18, 4.8, _pdf_safe(cfg.get("casing_type", "HW/NW")[:10]), border=1, align="C")
-            pdf.cell(pw - 68, 4.8, _pdf_safe(str(st.get("description", ""))[:88]), border=1, ln=1)
+            pdf.cell(16, r_h1, f"{float(st.get('depth_from_m', 0)):.2f}", border=1, align="R")
+            pdf.cell(16, r_h1, f"{float(st.get('depth_to_m', 0)):.2f}", border=1, align="R")
+            pdf.cell(18, r_h1, _pdf_safe(st.get("uscs", "")), border=1, align="C")
+            pdf.cell(18, r_h1, _pdf_safe(cfg.get("casing_type", "HW/NW")[:10]), border=1, align="C")
+            pdf.cell(pw - 68, r_h1, _pdf_safe(str(st.get("description", ""))[:88]), border=1, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
 
-        pdf.ln(2.0)
+        pdf.ln(1.5)
         # Tabla 2: Golpes 6"/12"/18", Recup, RQD, N60, (N1)60
-        pdf.set_font("Helvetica", "B", 8.0)
+        pdf.set_font("Helvetica", "B", 7.8)
         pdf.set_fill_color(20, 52, 82)
         pdf.set_text_color(255, 255, 255)
-        pdf.cell(pw, 5.4, "2. ENSAYOS DE PENETRACION ESTANDAR (SPT), RECUPERACION Y RQD", border=1, ln=1, fill=True)
+        pdf.cell(pw, 5.0, "2. ENSAYOS DE PENETRACION ESTANDAR (SPT), RECUPERACION Y RQD", border=1, new_x=XPos.LMARGIN, new_y=YPos.NEXT, fill=True)
         pdf.set_text_color(17, 24, 39)
         pdf.set_fill_color(236, 241, 247)
         pdf.set_font("Helvetica", "B", 6.8)
@@ -982,14 +1164,45 @@ def _export_campo_vertical_pdf(
                 f"{float(rt['moisture_pct']):.1f}" if rt.get("moisture_pct") is not None else "-",
                 est,
             ]
+            r_h2 = 4.0 if has_insitu else 4.4
             for idx_c, ((_, wc), v) in enumerate(zip(tcols, vals)):
-                pdf.set_font("Helvetica", "", 5.4 if (idx_c == 2 and len(str(v)) > 5) else 6.7)
-                pdf.cell(wc, 4.4, _pdf_safe(v), border=1, align="C")
+                pdf.set_font("Helvetica", "", 5.4 if (idx_c == 2 and len(str(v)) > 5) else 6.6)
+                pdf.cell(wc, r_h2, _pdf_safe(v), border=1, align="C")
             pdf.ln()
 
+        # Tabla 3 opcional: Ensayos In-Situ Complementarios (CPTu / Veleta / DCP / Lefranc / PMT / Is50)
+        if has_insitu:
+            pdf.ln(1.5)
+            if pdf.get_y() > 235:
+                pdf.add_page()
+            pdf.set_font("Helvetica", "B", 7.6)
+            pdf.set_fill_color(13, 79, 67)
+            pdf.set_text_color(255, 255, 255)
+            pdf.cell(pw, 4.8, "3. ENSAYOS IN-SITU COMPLEMENTARIOS (CPTu / VELETA / DCP / PERMEABILIDAD / Is50)", border=1, new_x=XPos.LMARGIN, new_y=YPos.NEXT, fill=True)
+            pdf.set_text_color(17, 24, 39)
+            pdf.set_fill_color(236, 241, 247)
+            pdf.set_font("Helvetica", "B", 6.6)
+            icols = [("Prof (m)", 14), ("Metodo", 28), ("Norma", 34), ("Lectura Campo", 44), ("Resultado Derivado", 41), ("Clasificacion", pw - 161)]
+            for txt, wc in icols:
+                pdf.cell(wc, 4.3, txt, border=1, align="C", fill=True)
+            pdf.ln()
+            pdf.set_font("Helvetica", "", 6.2)
+            for isr in insitu_rows:
+                ivals = [
+                    f"{isr['depth_m']:.2f}",
+                    isr["method_label"][:24],
+                    isr["standard"][:26],
+                    isr["primary_reading"][:32],
+                    isr["derived_summary"][:30],
+                    isr["classification"][:26],
+                ]
+                for (_, wc), v in zip(icols, ivals):
+                    pdf.cell(wc, 3.9, _pdf_safe(v), border=1, align="C")
+                pdf.ln()
+
         # Observaciones + Firmas
-        pdf.ln(1.5)
-        if pdf.get_y() > 246:
+        pdf.ln(1.2)
+        if pdf.get_y() > 248:
             pdf.add_page()
         pdf.set_font("Helvetica", "I", 7.0)
         pdf.multi_cell(pw, 3.8, _pdf_safe(f"Observaciones: {bh.get('observations') or 'Sin observaciones adicionales.'}"))
@@ -1051,11 +1264,11 @@ def _export_apique_inv101_pdf(
         pdf.set_text_color(17, 24, 39)
         pdf.set_xy(m + 42, y + 2.5)
         pdf.set_font("Helvetica", "B", 10.0)
-        pdf.cell(pw - 84, 5.2, "INVESTIGACION DEL SUBSUELO - PERFIL DE APIQUE", align="C", ln=2)
+        pdf.cell(pw - 84, 5.2, "INVESTIGACION DEL SUBSUELO - PERFIL DE APIQUE", align="C", new_x=XPos.LEFT, new_y=YPos.NEXT)
         pdf.set_x(m + 42)
         pdf.set_font("Helvetica", "", 7.4)
         pdf.set_text_color(71, 85, 105)
-        pdf.cell(pw - 84, 4.2, "Norma de referencia: INV E-101-22 / ASTM D420 / ASTM D2488", align="C", ln=2)
+        pdf.cell(pw - 84, 4.2, "Norma de referencia: INV E-101-22 / ASTM D420 / ASTM D2488", align="C", new_x=XPos.LEFT, new_y=YPos.NEXT)
         pdf.set_x(m + 42)
         pdf.set_font("Helvetica", "B", 8.0)
         pdf.set_text_color(13, 79, 67)
@@ -1066,7 +1279,7 @@ def _export_apique_inv101_pdf(
         pdf.set_text_color(17, 24, 39)
         pdf.set_xy(m + pw - 40.5, y + (10.8 if has_cl else 3.5))
         pdf.set_font("Helvetica", "B", 7.0)
-        pdf.cell(39, 3.8, _pdf_safe(f"Fecha: {bh.get('drilling_date') or cfg.get('date_start', '')}"), ln=2)
+        pdf.cell(39, 3.8, _pdf_safe(f"Fecha: {bh.get('drilling_date') or cfg.get('date_start', '')}"), new_x=XPos.LEFT, new_y=YPos.NEXT)
         pdf.set_x(m + pw - 40.5)
         pdf.set_font("Helvetica", "", 6.8)
         pdf.cell(39, 3.6, _pdf_safe(f"Rev.: {cfg.get('revision', 'Rev. 0')}"))
@@ -1178,7 +1391,7 @@ def _export_apique_inv101_pdf(
         pdf.set_fill_color(236, 241, 247)
         pdf.set_xy(m, y_ph)
         pdf.set_font("Helvetica", "B", 7.4)
-        pdf.cell(pw, 5.0, "REGISTRO FOTOGRAFICO DE EXCAVACION Y MUESTRAS", border=1, fill=True, ln=1)
+        pdf.cell(pw, 5.0, "REGISTRO FOTOGRAFICO DE EXCAVACION Y MUESTRAS", border=1, fill=True, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
         y_ph += 5.0
         photos = (bh.get("photos") or [])[:3]
         h_pbox = 42.0
@@ -1202,7 +1415,7 @@ def _export_apique_inv101_pdf(
         y_sig = y_ph + h_pbox + 2.5
         pdf.set_xy(m, y_sig)
         pdf.set_font("Helvetica", "I", 6.4)
-        pdf.cell(pw, 4.0, "Convenciones Tipo de Muestra: B = Bolsa  |  L = Lona  |  Bl = Bloque Inalterado  |  SS = Cuchara SPT  |  SH = Tubo Shelby", ln=1)
+        pdf.cell(pw, 4.0, "Convenciones Tipo de Muestra: B = Bolsa  |  L = Lona  |  Bl = Bloque Inalterado  |  SS = Cuchara SPT  |  SH = Tubo Shelby", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
         y_sig += 4.5
         sw = pw / 3.0
         for idx_s, (lbl, nm, sg) in enumerate([
@@ -1241,7 +1454,9 @@ def export_borehole_log_pdf(
         return _export_campo_vertical_pdf(project, analyses, boreholes)
     if style == "apique_inv101":
         return _export_apique_inv101_pdf(project, analyses, boreholes)
-    return _export_gint_tabloid_pdf(project, analyses, boreholes)
+    if style == "gint_piezo":
+        return _export_gint_tabloid_pdf(project, analyses, boreholes, piezo_mode=True)
+    return _export_gint_tabloid_pdf(project, analyses, boreholes, piezo_mode=False)
 
 
 def export_photo_log_pdf(project: dict[str, Any]) -> bytes:
@@ -1274,7 +1489,7 @@ def export_photo_log_pdf(project: dict[str, Any]) -> bytes:
             continue
         pdf.set_font("Helvetica", "B", 9.5)
         pdf.set_fill_color(241, 245, 249)
-        pdf.cell(pw, 6.5, _pdf_safe(f"Sondeo {bh.get('name')} - Prof. {bh.get('depth_total_m')} m ({len(photos)} fotografias)"), border=1, ln=1, fill=True)
+        pdf.cell(pw, 6.5, _pdf_safe(f"Sondeo {bh.get('name')} - Prof. {bh.get('depth_total_m')} m ({len(photos)} fotografias)"), border=1, new_x=XPos.LMARGIN, new_y=YPos.NEXT, fill=True)
         pdf.ln(2)
         for ph in photos:
             dec = decode_data_uri_image(ph.get("data_uri"))
@@ -1293,7 +1508,7 @@ def export_photo_log_pdf(project: dict[str, Any]) -> bytes:
 
     if count_photos == 0:
         pdf.set_font("Helvetica", "", 9.5)
-        pdf.cell(0, 8, "No hay fotografias adjuntas en esta campana.", ln=1)
+        pdf.cell(0, 8, "No hay fotografias adjuntas en esta campana.", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
     return bytes(pdf.output())
 
 
@@ -1308,7 +1523,7 @@ def export_section_and_map_pdf(project: dict[str, Any], section_data: dict[str, 
     pdf.set_fill_color(20, 52, 82)
     pdf.set_text_color(255, 255, 255)
     pdf.set_font("Helvetica", "B", 10.5)
-    pdf.cell(0, 8, _pdf_safe(f"PLANO DE LOCALIZACION DE SONDEOS ({project.get('crs', 'EPSG:9377')})  |  {project.get('name', '')[:60]}"), ln=1, fill=True)
+    pdf.cell(0, 8, _pdf_safe(f"PLANO DE LOCALIZACION DE SONDEOS ({project.get('crs', 'EPSG:9377')})  |  {project.get('name', '')[:60]}"), new_x=XPos.LMARGIN, new_y=YPos.NEXT, fill=True)
     pdf.set_text_color(30, 41, 59)
 
     fig_map, ax = plt.subplots(figsize=(6.8, 4.4))
@@ -1346,7 +1561,7 @@ def export_section_and_map_pdf(project: dict[str, Any], section_data: dict[str, 
         pdf.cell(30, 5.5, f"{float(b['easting']):.2f}", border=1, align="R")
         pdf.cell(30, 5.5, f"{float(b['northing']):.2f}", border=1, align="R")
         pdf.cell(16, 5.5, f"{float(b.get('elevation_m', 0)):.1f}", border=1, align="R")
-        pdf.cell(14, 5.5, f"{float(b.get('depth_total_m', 0)):.1f}", border=1, align="R", ln=1)
+        pdf.cell(14, 5.5, f"{float(b.get('depth_total_m', 0)):.1f}", border=1, align="R", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
 
     _place_img_fit(pdf, cfg.get("logo_company_b64"), 160, 168, 45, 22)
     _place_img_fit(pdf, cfg.get("logo_client_b64"), 215, 168, 45, 22)
@@ -1356,7 +1571,7 @@ def export_section_and_map_pdf(project: dict[str, Any], section_data: dict[str, 
     pdf.set_fill_color(20, 52, 82)
     pdf.set_text_color(255, 255, 255)
     pdf.set_font("Helvetica", "B", 10.5)
-    pdf.cell(0, 8, _pdf_safe(f"SECCION GEOLOGICA CORRELACIONADA A-A'  |  Escala vertical ref: 1H:{v_exag:g}V"), ln=1, fill=True)
+    pdf.cell(0, 8, _pdf_safe(f"SECCION GEOLOGICA CORRELACIONADA A-A'  |  Escala vertical ref: 1H:{v_exag:g}V"), new_x=XPos.LMARGIN, new_y=YPos.NEXT, fill=True)
 
     fig_sec, axs = plt.subplots(figsize=(9.8, 5.0))
     terrain = section_data.get("terrain_profile") or []

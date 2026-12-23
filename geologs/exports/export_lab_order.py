@@ -11,7 +11,7 @@ import openpyxl
 from openpyxl.drawing.image import Image as XLImage
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
-from fpdf import FPDF
+from fpdf import FPDF, XPos, YPos
 from PIL import Image
 
 # Catálogo oficial de ensayos actualizado a INVIAS 2022 y ASTM vigentes
@@ -199,11 +199,11 @@ def export_lab_order_pdf(project: dict[str, Any], order: dict[str, Any]) -> byte
     pdf.set_text_color(17, 24, 39)
     pdf.set_font("Helvetica", "B", 11)
     title_kind = "SUELOS Y GEOTECNIA" if otype == "suelos" else "PAVIMENTOS Y MATERIALES GRANULARES"
-    pdf.cell(w_mid, 6, _pdf_safe(f"ORDEN DE ENSAYOS DE LABORATORIO - {title_kind}"), align="C", ln=2)
+    pdf.cell(w_mid, 6, _pdf_safe(f"ORDEN DE ENSAYOS DE LABORATORIO - {title_kind}"), align="C", new_x=XPos.LEFT, new_y=YPos.NEXT)
     pdf.set_x(m + w_logo_l)
     pdf.set_font("Helvetica", "", 8)
     pdf.set_text_color(71, 85, 105)
-    pdf.cell(w_mid, 4.5, _pdf_safe(f"{project.get('company_name', '')}  |  {cfg.get('company_subtitle', '')}"), align="C", ln=2)
+    pdf.cell(w_mid, 4.5, _pdf_safe(f"{project.get('company_name', '')}  |  {cfg.get('company_subtitle', '')}"), align="C", new_x=XPos.LEFT, new_y=YPos.NEXT)
     pdf.set_x(m + w_logo_l)
     pdf.set_font("Helvetica", "I", 7.2)
     pdf.cell(w_mid, 4.5, "Normativa de referencia: INVIAS 2022 (INV E-22) y ASTM Vigentes", align="C")
@@ -215,13 +215,13 @@ def export_lab_order_pdf(project: dict[str, Any], order: dict[str, Any]) -> byte
     pdf.set_text_color(17, 24, 39)
     pdf.set_font("Helvetica", "B", 7.5)
     pdf.set_xy(x_c + 2, meta_y)
-    pdf.cell(w_ctrl - 4, 4, _pdf_safe(f"ORDEN No.: {order.get('order_number', 'OE-001')}"), ln=2)
+    pdf.cell(w_ctrl - 4, 4, _pdf_safe(f"ORDEN No.: {order.get('order_number', 'OE-001')}"), new_x=XPos.LEFT, new_y=YPos.NEXT)
     pdf.set_font("Helvetica", "", 7.2)
     pdf.set_x(x_c + 2)
-    pdf.cell(w_ctrl - 4, 3.8, _pdf_safe(f"Fecha: {order.get('order_date', '')}  |  {cfg.get('revision', 'Rev. 0')}"), ln=2)
+    pdf.cell(w_ctrl - 4, 3.8, _pdf_safe(f"Fecha: {order.get('order_date', '')}  |  {cfg.get('revision', 'Rev. 0')}"), new_x=XPos.LEFT, new_y=YPos.NEXT)
     if not has_cli_logo:
         pdf.set_x(x_c + 2)
-        pdf.cell(w_ctrl - 4, 3.8, _pdf_safe(f"Codigo: {cfg.get('project_code', '')}"), ln=2)
+        pdf.cell(w_ctrl - 4, 3.8, _pdf_safe(f"Codigo: {cfg.get('project_code', '')}"), new_x=XPos.LEFT, new_y=YPos.NEXT)
 
     # Bloque de datos del proyecto y solicitud
     y += h_hdr
@@ -345,7 +345,7 @@ def export_lab_order_pdf(project: dict[str, Any], order: dict[str, Any]) -> byte
     pdf.set_xy(m + 1, y)
     pdf.set_font("Helvetica", "I", 6.8)
     pdf.set_text_color(71, 85, 105)
-    pdf.cell(pw - 2, 4.0, _pdf_safe(SAMPLE_TYPE_LEGEND), ln=1)
+    pdf.cell(pw - 2, 4.0, _pdf_safe(SAMPLE_TYPE_LEGEND), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
     y += 4.8
 
     # Notas y Firmas en la franja inferior fija
@@ -354,7 +354,7 @@ def export_lab_order_pdf(project: dict[str, Any], order: dict[str, Any]) -> byte
     pdf.set_xy(m, notes_y)
     pdf.set_text_color(17, 24, 39)
     pdf.set_font("Helvetica", "B", 7.2)
-    pdf.cell(pw, 4.0, "OBSERVACIONES Y CONDICIONES DE ENSAYO:", ln=1)
+    pdf.cell(pw, 4.0, "OBSERVACIONES Y CONDICIONES DE ENSAYO:", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
     pdf.set_x(m)
     pdf.set_font("Helvetica", "", 6.9)
     pdf.multi_cell(pw, 3.4, _pdf_safe(order.get("notes") or ""))
